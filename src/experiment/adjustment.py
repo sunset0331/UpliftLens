@@ -72,7 +72,10 @@ def ancova(y, t, X, alpha: float = 0.05, chunk: int = 1_000_000) -> Dict:
         z = design(lo, hi)
         ztz += z.T @ z
         zty += z.T @ y[lo:hi]
-    beta = np.linalg.solve(ztz, zty)
+    # Pseudo-inverse: covariates may be collinear (e.g. derived features). The treatment
+    # coefficient is still identified because treatment is not a combination of covariates.
+    bread = np.linalg.pinv(ztz)
+    beta = bread @ zty
 
     meat = np.zeros((p, p))
     ss_res = 0.0
@@ -82,8 +85,8 @@ def ancova(y, t, X, alpha: float = 0.05, chunk: int = 1_000_000) -> Dict:
         e = y[lo:hi] - z @ beta
         ss_res += float(e @ e)
         meat += (z * (e ** 2)[:, None]).T @ z
-    bread = np.linalg.inv(ztz)
-    cov = bread @ meat @ bread * n / (n - p)
+    rank = int(np.linalg.matrix_rank(ztz))
+    cov = bread @ meat @ bread * n / (n - rank)
     se = float(math.sqrt(cov[1, 1]))
     ss_tot = float(((y - y.mean()) ** 2).sum())
     return {
@@ -93,6 +96,7 @@ def ancova(y, t, X, alpha: float = 0.05, chunk: int = 1_000_000) -> Dict:
         "p_value": _p(float(beta[1]), se),
         "r2": 1 - ss_res / ss_tot if ss_tot > 0 else 0.0,
         "n_covariates": k,
+        "design_rank": rank,
     }
 
 
