@@ -107,7 +107,11 @@ def make_folds(n: int, n_folds: int = 3, seed: int = 42) -> Folds:
 def _classifier(seed: int):
     from sklearn.ensemble import HistGradientBoostingClassifier
 
-    return HistGradientBoostingClassifier(max_iter=150, learning_rate=0.1, max_leaf_nodes=31,
+    # Large leaves and L2 shrinkage: outcomes are rare (0.3 % conversion), and the
+    # control arm is small, so small leaves would give noisy predictions that inflate
+    # the variance of the doubly robust estimate.
+    return HistGradientBoostingClassifier(max_iter=200, learning_rate=0.05, max_leaf_nodes=31,
+                                          min_samples_leaf=500, l2_regularization=1.0,
                                           early_stopping=False, random_state=seed)
 
 
