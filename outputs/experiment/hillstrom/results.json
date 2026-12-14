@@ -1,0 +1,1034 @@
+{
+  "dataset": "hillstrom",
+  "title": "Hillstrom MineThatData e-mail campaign",
+  "source": "https://blog.minethatdata.com/2008/03/minethatdata-e-mail-analytics-and-data.html",
+  "notes": [
+    "history_segment is a binned copy of history and is not used as a feature.",
+    "zip_code spells 'Surburban' as in the original file."
+  ],
+  "n": 64000,
+  "arm_counts": {
+    "Mens E-Mail": 21307,
+    "Womens E-Mail": 21387,
+    "No E-Mail": 21306
+  },
+  "n_features": 9,
+  "ml": true,
+  "n_folds": 3,
+  "seed": 42,
+  "alpha": 0.05,
+  "data_quality": {
+    "rows": 64000,
+    "columns": 12,
+    "missing_cells": 0,
+    "columns_with_missing": 0,
+    "duplicate_rows": 6562,
+    "duplicate_share": 0.10253125,
+    "duplicate_share_among_positive_primary": 0.041728763040238454,
+    "duplicate_share_among_negative_primary": 0.11299124638318134
+  },
+  "srm": {
+    "design": {
+      "observed": {
+        "Mens E-Mail": 21307,
+        "Womens E-Mail": 21387,
+        "No E-Mail": 21306
+      },
+      "observed_shares": {
+        "Mens E-Mail": 0.332921875,
+        "Womens E-Mail": 0.334171875,
+        "No E-Mail": 0.33290625
+      },
+      "expected_shares": {
+        "Mens E-Mail": 0.3333333333333333,
+        "Womens E-Mail": 0.3333333333333333,
+        "No E-Mail": 0.3333333333333333
+      },
+      "chi2": 0.20253125000000002,
+      "dof": 2,
+      "p_value": 0.9036929575604196,
+      "alpha": 0.001,
+      "srm_detected": false
+    }
+  },
+  "comparisons": {
+    "Mens E-Mail": {
+      "arm": "Mens E-Mail",
+      "control": "No E-Mail",
+      "n_treated": 21307,
+      "n_control": 21306,
+      "balance": {
+        "summary": {
+          "max_abs_smd": 0.01174335672606268,
+          "worst_feature": "zip_code=Surburban",
+          "n_features": 9,
+          "n_over_practical_threshold": 0,
+          "n_systematic": 0,
+          "practical_threshold": 0.1,
+          "z_threshold": 4.0
+        },
+        "features": [
+          {
+            "feature": "recency",
+            "mean_treated": 5.773642464917633,
+            "mean_control": 5.749694921618324,
+            "smd": 0.006831532454259954,
+            "z": 0.7051137685622466
+          },
+          {
+            "feature": "history",
+            "mean_treated": 242.83593091472284,
+            "mean_control": 240.8826532432179,
+            "smd": 0.00761286832154239,
+            "z": 0.785759023720015
+          },
+          {
+            "feature": "mens",
+            "mean_treated": 0.5509456985967053,
+            "mean_control": 0.5532244438186427,
+            "smd": -0.0045823256374879625,
+            "z": -0.4729628265198004
+          },
+          {
+            "feature": "womens",
+            "mean_treated": 0.551415027925095,
+            "mean_control": 0.5476391626771802,
+            "smd": 0.007588929691887142,
+            "z": 0.7832882080599207
+          },
+          {
+            "feature": "newbie",
+            "mean_treated": 0.5015253203172666,
+            "mean_control": 0.5019712756969867,
+            "smd": -0.0008918953696535328,
+            "z": -0.09205660801149582
+          },
+          {
+            "feature": "zip_code=Surburban",
+            "mean_treated": 0.44590979490308347,
+            "mean_control": 0.4517506805594668,
+            "smd": -0.01174335672606268,
+            "z": -1.2120856589829174
+          },
+          {
+            "feature": "zip_code=Urban",
+            "mean_treated": 0.4018867039001267,
+            "mean_control": 0.4009199286585938,
+            "smd": 0.0019722315768513645,
+            "z": 0.20356305835361413
+          },
+          {
+            "feature": "channel=Phone",
+            "mean_treated": 0.43366029943211154,
+            "mean_control": 0.4377640101379893,
+            "smd": -0.008275992307117473,
+            "z": -0.8542030888874571
+          },
+          {
+            "feature": "channel=Web",
+            "mean_treated": 0.4453935326418548,
+            "mean_control": 0.4399230263775462,
+            "smd": 0.011013588354428299,
+            "z": 1.1367629213474135
+          }
+        ],
+        "by_primary_outcome": {
+          "0": {
+            "n": 36457,
+            "summary": {
+              "max_abs_smd": 0.016249583150996318,
+              "worst_feature": "recency",
+              "n_features": 9,
+              "n_over_practical_threshold": 0,
+              "n_systematic": 0,
+              "practical_threshold": 0.1,
+              "z_threshold": 4.0
+            },
+            "features": null
+          },
+          "1": {
+            "n": 6156,
+            "summary": {
+              "max_abs_smd": 0.10284462820317865,
+              "worst_feature": "newbie",
+              "n_features": 9,
+              "n_over_practical_threshold": 1,
+              "n_systematic": 0,
+              "practical_threshold": 0.1,
+              "z_threshold": 4.0
+            },
+            "features": null
+          }
+        },
+        "propensity_auc": 0.501908256791086
+      },
+      "effects": {
+        "visit": {
+          "kind": "binary",
+          "unadjusted": {
+            "n_treated": 21307,
+            "n_control": 21306,
+            "successes_treated": 3894,
+            "successes_control": 2262,
+            "rate_treated": 0.18275684047496127,
+            "rate_control": 0.10616727682343002,
+            "abs_effect": 0.07658956365153125,
+            "se": 0.0033858083545245127,
+            "ci": [
+              0.06995350121810838,
+              0.08322562608495411
+            ],
+            "z": 22.48604082719282,
+            "p_value": 5.685165482802319e-112,
+            "alpha": 0.05,
+            "rel_lift": 0.721404616781399,
+            "rel_lift_ci": [
+              0.6403848884800001,
+              0.806425964714953
+            ],
+            "p_holm": 3.4110992896813914e-111
+          },
+          "ancova": {
+            "effect": 0.07605926468497574,
+            "se": 0.0033367273150975976,
+            "ci": [
+              0.06951939932115342,
+              0.08259913004879807
+            ],
+            "p_value": 5.190570314145456e-115,
+            "r2": 0.04076329001786638,
+            "n_covariates": 9,
+            "rel_lift": 0.7164096787701562,
+            "rel_lift_ci": [
+              0.6548100450647634,
+              0.7780093124755489
+            ],
+            "variance_ratio_vs_unadjusted": 0.9712179235616085,
+            "shift_vs_unadjusted": -0.0005302989665555008,
+            "p_holm": 3.1143421884872736e-114
+          },
+          "cupac": {
+            "effect": 0.07618966553179073,
+            "se": 0.0033474740295961567,
+            "ci": [
+              0.0696287369945991,
+              0.08275059406898236
+            ],
+            "p_value": 1.1334932335068263e-114,
+            "r2": 0.034194749446715855,
+            "n_covariates": 1,
+            "method": "CUPAC",
+            "rel_lift": 0.7176379371442675,
+            "rel_lift_ci": [
+              0.6558399073417013,
+              0.7794359669468338
+            ],
+            "variance_ratio_vs_unadjusted": 0.9774840692821308,
+            "shift_vs_unadjusted": -0.0003998981197405188,
+            "p_holm": 6.800959401040958e-114
+          },
+          "aipw": {
+            "effect": 0.07575961989466709,
+            "se": 0.0033852677567163115,
+            "ci": [
+              0.06912461701347841,
+              0.08239462277585577
+            ],
+            "p_value": 6.274553387750538e-111,
+            "propensity_clip": 0.01,
+            "share_clipped": 0.0,
+            "rel_lift": 0.7135872950821295,
+            "rel_lift_ci": [
+              0.6510915517635593,
+              0.7760830384006998
+            ],
+            "variance_ratio_vs_unadjusted": 0.9996806938880711,
+            "shift_vs_unadjusted": -0.0008299437568641543,
+            "p_holm": 3.764732032650323e-110
+          }
+        },
+        "conversion": {
+          "kind": "binary",
+          "unadjusted": {
+            "n_treated": 21307,
+            "n_control": 21306,
+            "successes_treated": 267,
+            "successes_control": 122,
+            "rate_treated": 0.01253109306800582,
+            "rate_control": 0.005726086548390125,
+            "abs_effect": 0.006805006519615695,
+            "se": 0.000920851175531638,
+            "ci": [
+              0.005000171380452313,
+              0.008609841658779076
+            ],
+            "z": 7.385114410925771,
+            "p_value": 1.5232235005955425e-13,
+            "alpha": 0.05,
+            "rel_lift": 1.188421876286328,
+            "rel_lift_ci": [
+              0.7679840780104206,
+              1.708842442743053
+            ],
+            "p_holm": 6.09289400238217e-13
+          },
+          "ancova": {
+            "effect": 0.0067734920969812805,
+            "se": 0.0009195654006303898,
+            "ci": [
+              0.004971177030316571,
+              0.00857580716364599
+            ],
+            "p_value": 1.7586201924923013e-13,
+            "r2": 0.0035446314108035226,
+            "n_covariates": 9,
+            "rel_lift": 1.1829182181826488,
+            "rel_lift_ci": [
+              0.8681630967862692,
+              1.4976733395790285
+            ],
+            "variance_ratio_vs_unadjusted": 0.997209370464325,
+            "shift_vs_unadjusted": -3.151442263441429e-05,
+            "p_holm": 7.034480769969205e-13
+          },
+          "cupac": {
+            "effect": 0.006796827382997423,
+            "se": 0.0009206784461929869,
+            "ci": [
+              0.0049923307871168705,
+              0.008601323978877976
+            ],
+            "p_value": 1.554475638398774e-13,
+            "r2": 0.0015528364142827211,
+            "n_covariates": 1,
+            "method": "CUPAC",
+            "rel_lift": 1.1869934772306812,
+            "rel_lift_ci": [
+              0.8718573750025577,
+              1.5021295794588045
+            ],
+            "variance_ratio_vs_unadjusted": 0.9996248837090644,
+            "shift_vs_unadjusted": -8.179136618271902e-06,
+            "p_holm": 6.217902553595096e-13
+          },
+          "aipw": {
+            "effect": 0.006638992332713498,
+            "se": 0.0009309246708301062,
+            "ci": [
+              0.004814413505566685,
+              0.008463571159860312
+            ],
+            "p_value": 9.920112999035992e-13,
+            "propensity_clip": 0.01,
+            "share_clipped": 0.0,
+            "rel_lift": 1.15942926754749,
+            "rel_lift_ci": [
+              0.8407860176197032,
+              1.4780725174752771
+            ],
+            "variance_ratio_vs_unadjusted": 1.0219983298376445,
+            "shift_vs_unadjusted": -0.00016601418690219676,
+            "p_holm": 3.968045199614397e-12
+          }
+        },
+        "spend": {
+          "kind": "continuous",
+          "unadjusted": {
+            "n_treated": 21307,
+            "n_control": 21306,
+            "mean_treated": 1.422616511005773,
+            "mean_control": 0.6527893551112361,
+            "abs_effect": 0.7698271558945368,
+            "se": 0.14524656024868676,
+            "ci": [
+              0.48514912892878365,
+              1.0545051828602898
+            ],
+            "p_value": 1.1571368879646326e-07,
+            "alpha": 0.05,
+            "rel_lift": 1.1792887703620063,
+            "rel_lift_ci": [
+              0.6284471336957695,
+              1.9164591507784379
+            ],
+            "p_holm": 3.4714106638938975e-07
+          },
+          "ancova": {
+            "effect": 0.766873104954637,
+            "se": 0.14506372178461308,
+            "ci": [
+              0.4825534347934569,
+              1.0511927751158172
+            ],
+            "p_value": 1.2470821927882266e-07,
+            "r2": 0.0019588072541484314,
+            "n_covariates": 9,
+            "rel_lift": 1.1747634959886268,
+            "rel_lift_ci": [
+              0.7392176833386463,
+              1.6103093086386076
+            ],
+            "variance_ratio_vs_unadjusted": 0.9974839557795578,
+            "shift_vs_unadjusted": -0.002954050939899755,
+            "p_holm": 3.74124657836468e-07
+          },
+          "cupac": {
+            "effect": 0.7693026050919557,
+            "se": 0.14524758685138345,
+            "ci": [
+              0.48462256602189063,
+              1.0539826441620208
+            ],
+            "p_value": 1.180488489431594e-07,
+            "r2": 0.0007727859054247332,
+            "n_covariates": 1,
+            "method": "CUPAC",
+            "rel_lift": 1.1784852174264784,
+            "rel_lift_ci": [
+              0.7423873600685635,
+              1.6145830747843932
+            ],
+            "variance_ratio_vs_unadjusted": 1.0000141360500787,
+            "shift_vs_unadjusted": -0.0005245508025810697,
+            "p_holm": 3.541465468294782e-07
+          },
+          "aipw": {
+            "effect": 0.7566610719306386,
+            "se": 0.14824472432761962,
+            "ci": [
+              0.46610675135043533,
+              1.0472153925108418
+            ],
+            "p_value": 3.3231115856804116e-07,
+            "propensity_clip": 0.01,
+            "share_clipped": 0.0,
+            "rel_lift": 1.1591198079535205,
+            "rel_lift_ci": [
+              0.7140232108579806,
+              1.6042164050490606
+            ],
+            "variance_ratio_vs_unadjusted": 1.0417098754845515,
+            "shift_vs_unadjusted": -0.013166083963898179,
+            "p_holm": 9.969334757041234e-07
+          }
+        }
+      },
+      "noncompliance": {},
+      "power": {
+        "visit": {
+          "baseline": 0.10616727682343002,
+          "mde_at_current_n": {
+            "abs_mde": 0.008361539429547775,
+            "rel_mde": 0.07875816051544868,
+            "se": 0.0029845743672147736,
+            "n_total": 42613,
+            "treated_share": 0.5000117335085538,
+            "alpha": 0.05,
+            "power": 0.8
+          },
+          "sample_size_for_rel_lift": {
+            "0.01": {
+              "n_total": 2643220,
+              "n_treated": 1321642,
+              "n_control": 1321579,
+              "abs_mde": 0.0010616727682343002,
+              "rel_mde": 0.01,
+              "treated_share": 0.5000117335085538,
+              "alpha": 0.05,
+              "power": 0.8
+            },
+            "0.02": {
+              "n_total": 660805,
+              "n_treated": 330411,
+              "n_control": 330395,
+              "abs_mde": 0.0021233455364686005,
+              "rel_mde": 0.02,
+              "treated_share": 0.5000117335085538,
+              "alpha": 0.05,
+              "power": 0.8
+            },
+            "0.05": {
+              "n_total": 105729,
+              "n_treated": 52866,
+              "n_control": 52864,
+              "abs_mde": 0.005308363841171501,
+              "rel_mde": 0.05,
+              "treated_share": 0.5000117335085538,
+              "alpha": 0.05,
+              "power": 0.8
+            },
+            "0.1": {
+              "n_total": 26433,
+              "n_treated": 13217,
+              "n_control": 13217,
+              "abs_mde": 0.010616727682343003,
+              "rel_mde": 0.1,
+              "treated_share": 0.5000117335085538,
+              "alpha": 0.05,
+              "power": 0.8
+            }
+          }
+        },
+        "conversion": {
+          "baseline": 0.005726086548390125,
+          "mde_at_current_n": {
+            "abs_mde": 0.002048069804192255,
+            "rel_mde": 0.3576735676075425,
+            "se": 0.0007310396239068358,
+            "n_total": 42613,
+            "treated_share": 0.5000117335085538,
+            "alpha": 0.05,
+            "power": 0.8
+          },
+          "sample_size_for_rel_lift": {
+            "0.01": {
+              "n_total": 54514974,
+              "n_treated": 27258127,
+              "n_control": 27256848,
+              "abs_mde": 5.726086548390125e-05,
+              "rel_mde": 0.01,
+              "treated_share": 0.5000117335085538,
+              "alpha": 0.05,
+              "power": 0.8
+            },
+            "0.02": {
+              "n_total": 13628744,
+              "n_treated": 6814532,
+              "n_control": 6814213,
+              "abs_mde": 0.0001145217309678025,
+              "rel_mde": 0.02,
+              "treated_share": 0.5000117335085538,
+              "alpha": 0.05,
+              "power": 0.8
+            },
+            "0.05": {
+              "n_total": 2180599,
+              "n_treated": 1090326,
+              "n_control": 1090274,
+              "abs_mde": 0.00028630432741950625,
+              "rel_mde": 0.05,
+              "treated_share": 0.5000117335085538,
+              "alpha": 0.05,
+              "power": 0.8
+            },
+            "0.1": {
+              "n_total": 545150,
+              "n_treated": 272582,
+              "n_control": 272569,
+              "abs_mde": 0.0005726086548390125,
+              "rel_mde": 0.1,
+              "treated_share": 0.5000117335085538,
+              "alpha": 0.05,
+              "power": 0.8
+            }
+          }
+        },
+        "spend": {
+          "baseline": 0.6527893551112361,
+          "mde_at_current_n": {
+            "abs_mde": 0.3145420755102081,
+            "rel_mde": 0.4818431444192433,
+            "se": 0.11227289231703992,
+            "n_total": 42613,
+            "treated_share": 0.5000117335085538,
+            "alpha": 0.05,
+            "power": 0.8
+          }
+        }
+      }
+    },
+    "Womens E-Mail": {
+      "arm": "Womens E-Mail",
+      "control": "No E-Mail",
+      "n_treated": 21387,
+      "n_control": 21306,
+      "balance": {
+        "summary": {
+          "max_abs_smd": 0.008630731202832915,
+          "worst_feature": "mens",
+          "n_features": 9,
+          "n_over_practical_threshold": 0,
+          "n_systematic": 0,
+          "practical_threshold": 0.1,
+          "z_threshold": 4.0
+        },
+        "features": [
+          {
+            "feature": "recency",
+            "mean_treated": 5.767849628278861,
+            "mean_control": 5.749694921618324,
+            "smd": 0.005180013205688683,
+            "z": 0.5351535691953961
+          },
+          {
+            "feature": "history",
+            "mean_treated": 242.53663346892975,
+            "mean_control": 240.8826532432179,
+            "smd": 0.006510722458553667,
+            "z": 0.672630787487035
+          },
+          {
+            "feature": "mens",
+            "mean_treated": 0.548931593958947,
+            "mean_control": 0.5532244438186427,
+            "smd": -0.008630731202832915,
+            "z": -0.8916515121795029
+          },
+          {
+            "feature": "womens",
+            "mean_treated": 0.5501005283583486,
+            "mean_control": 0.5476391626771802,
+            "smd": 0.004946313992582152,
+            "z": 0.5110098145279814
+          },
+          {
+            "feature": "newbie",
+            "mean_treated": 0.5032496376303361,
+            "mean_control": 0.5019712756969867,
+            "smd": 0.0025567009140795606,
+            "z": 0.2641359327100215
+          },
+          {
+            "feature": "zip_code=Surburban",
+            "mean_treated": 0.45120867816898114,
+            "mean_control": 0.4517506805594668,
+            "smd": -0.0010891197386245202,
+            "z": -0.1125183068579802
+          },
+          {
+            "feature": "zip_code=Urban",
+            "mean_treated": 0.40005610885117127,
+            "mean_control": 0.4009199286585938,
+            "smd": -0.0017628666291550237,
+            "z": -0.18212393118452333
+          },
+          {
+            "feature": "channel=Phone",
+            "mean_treated": 0.4420442324776733,
+            "mean_control": 0.4377640101379893,
+            "smd": 0.008622833281250204,
+            "z": 0.8908355681352732
+          },
+          {
+            "feature": "channel=Web",
+            "mean_treated": 0.43736849488006735,
+            "mean_control": 0.4399230263775462,
+            "smd": -0.005147863897421752,
+            "z": -0.5318321844067788
+          }
+        ],
+        "by_primary_outcome": {
+          "0": {
+            "n": 37193,
+            "summary": {
+              "max_abs_smd": 0.03168631451198487,
+              "worst_feature": "womens",
+              "n_features": 9,
+              "n_over_practical_threshold": 0,
+              "n_systematic": 0,
+              "practical_threshold": 0.1,
+              "z_threshold": 4.0
+            },
+            "features": null
+          },
+          "1": {
+            "n": 5500,
+            "summary": {
+              "max_abs_smd": 0.20729060602759616,
+              "worst_feature": "mens",
+              "n_features": 9,
+              "n_over_practical_threshold": 3,
+              "n_systematic": 3,
+              "practical_threshold": 0.1,
+              "z_threshold": 4.0
+            },
+            "features": null
+          }
+        },
+        "propensity_auc": 0.4980771352828003
+      },
+      "effects": {
+        "visit": {
+          "kind": "binary",
+          "unadjusted": {
+            "n_treated": 21387,
+            "n_control": 21306,
+            "successes_treated": 3238,
+            "successes_control": 2262,
+            "rate_treated": 0.151400383410483,
+            "rate_control": 0.10616727682343002,
+            "abs_effect": 0.045233106587052985,
+            "se": 0.0032343863583279126,
+            "ci": [
+              0.03889382581264261,
+              0.05157238736146336
+            ],
+            "z": 13.949180655258505,
+            "p_value": 3.1824031593349214e-44,
+            "alpha": 0.05,
+            "rel_lift": 0.42605507026691014,
+            "rel_lift_ci": [
+              0.3561712234724588,
+              0.4995400493949953
+            ],
+            "p_holm": 1.5912015796674606e-43
+          },
+          "ancova": {
+            "effect": 0.0454091164581738,
+            "se": 0.0031915059136738743,
+            "ci": [
+              0.039153879810926405,
+              0.05166435310542119
+            ],
+            "p_value": 6.131134538473623e-46,
+            "r2": 0.030455964554270243,
+            "n_covariates": 9,
+            "rel_lift": 0.42771292451717546,
+            "rel_lift_ci": [
+              0.3687942366275853,
+              0.4866316124067656
+            ],
+            "variance_ratio_vs_unadjusted": 0.9736604150367261,
+            "shift_vs_unadjusted": 0.00017600987112081218,
+            "p_holm": 3.065567269236812e-45
+          },
+          "cupac": {
+            "effect": 0.04533189711518258,
+            "se": 0.0032005075549955725,
+            "ci": [
+              0.039059017575142914,
+              0.05160477665522225
+            ],
+            "p_value": 1.530923349001587e-45,
+            "r2": 0.025387633605674975,
+            "n_covariates": 1,
+            "method": "CUPAC",
+            "rel_lift": 0.426985587946985,
+            "rel_lift_ci": [
+              0.3679007199186538,
+              0.4860704559753162
+            ],
+            "variance_ratio_vs_unadjusted": 0.9791605784431481,
+            "shift_vs_unadjusted": 9.879052812959699e-05,
+            "p_holm": 7.654616745007936e-45
+          },
+          "aipw": {
+            "effect": 0.04573472985187883,
+            "se": 0.003232151849006891,
+            "ci": [
+              0.039399828635260786,
+              0.05206963106849688
+            ],
+            "p_value": 1.8693715586775348e-45,
+            "propensity_clip": 0.01,
+            "share_clipped": 0.0,
+            "rel_lift": 0.43077990902923535,
+            "rel_lift_ci": [
+              0.37111085274220434,
+              0.49044896531626636
+            ],
+            "variance_ratio_vs_unadjusted": 0.9986187565698117,
+            "shift_vs_unadjusted": 0.0005016232648258484,
+            "p_holm": 9.346857793387674e-45
+          }
+        },
+        "conversion": {
+          "kind": "binary",
+          "unadjusted": {
+            "n_treated": 21387,
+            "n_control": 21306,
+            "successes_treated": 189,
+            "successes_control": 122,
+            "rate_treated": 0.008837144059475383,
+            "rate_control": 0.005726086548390125,
+            "abs_effect": 0.003111057511085258,
+            "se": 0.0008226578153482761,
+            "ci": [
+              0.0014986778214022348,
+              0.004723437200768281
+            ],
+            "z": 3.77956095835785,
+            "p_value": 0.00015710512910668448,
+            "alpha": 0.05,
+            "rel_lift": 0.5433130436982172,
+            "rel_lift_ci": [
+              0.23010521952629714,
+              0.9362694451180944
+            ],
+            "p_holm": 0.00031421025821336897
+          },
+          "ancova": {
+            "effect": 0.0031124034370695127,
+            "se": 0.0008218349422548989,
+            "ci": [
+              0.0015016365490133558,
+              0.00472317032512567
+            ],
+            "p_value": 0.00015239165285803848,
+            "r2": 0.0021285885780158997,
+            "n_covariates": 9,
+            "rel_lift": 0.5435480953295331,
+            "rel_lift_ci": [
+              0.2622448222399882,
+              0.824851368419078
+            ],
+            "variance_ratio_vs_unadjusted": 0.9980004771514507,
+            "shift_vs_unadjusted": 1.345925984254804e-06,
+            "p_holm": 0.00030478330571607695
+          },
+          "cupac": {
+            "effect": 0.003113309525546607,
+            "se": 0.0008226655814555368,
+            "ci": [
+              0.0015009146145730527,
+              0.004725704436520161
+            ],
+            "p_value": 0.0001540693778646639,
+            "r2": 0.00038526694600882205,
+            "n_covariates": 1,
+            "method": "CUPAC",
+            "rel_lift": 0.5437063340270164,
+            "rel_lift_ci": [
+              0.2621187440827333,
+              0.8252939239712995
+            ],
+            "variance_ratio_vs_unadjusted": 1.0000188806178532,
+            "shift_vs_unadjusted": 2.2520144613491153e-06,
+            "p_holm": 0.0003081387557293278
+          },
+          "aipw": {
+            "effect": 0.0031266264605095784,
+            "se": 0.0008299081977429986,
+            "ci": [
+              0.0015000362824587558,
+              0.004753216638560401
+            ],
+            "p_value": 0.0001649324550827648,
+            "propensity_clip": 0.01,
+            "share_clipped": 0.0,
+            "rel_lift": 0.5460319948165334,
+            "rel_lift_ci": [
+              0.26196535273824795,
+              0.8300986368948189
+            ],
+            "variance_ratio_vs_unadjusted": 1.0177044024545239,
+            "shift_vs_unadjusted": 1.5568949424320504e-05,
+            "p_holm": 0.0003298649101655296
+          }
+        },
+        "spend": {
+          "kind": "continuous",
+          "unadjusted": {
+            "n_treated": 21387,
+            "n_control": 21306,
+            "mean_treated": 1.0772015710478329,
+            "mean_control": 0.6527893551112361,
+            "abs_effect": 0.4244122159365967,
+            "se": 0.13033285852919116,
+            "ci": [
+              0.16896450721722805,
+              0.6798599246559653
+            ],
+            "p_value": 0.0011284596637324694,
+            "alpha": 0.05,
+            "rel_lift": 0.6501518638646862,
+            "rel_lift_ci": [
+              0.2180414462370579,
+              1.2355570758518684
+            ],
+            "p_holm": 0.0011284596637324694
+          },
+          "ancova": {
+            "effect": 0.4246386475761929,
+            "se": 0.13022512815985735,
+            "ci": [
+              0.16940208650075972,
+              0.6798752086516261
+            ],
+            "p_value": 0.001110967190159727,
+            "r2": 0.0010340853117123405,
+            "n_covariates": 9,
+            "rel_lift": 0.6504987317138986,
+            "rel_lift_ci": [
+              0.2595049768725064,
+              1.0414924865552908
+            ],
+            "variance_ratio_vs_unadjusted": 0.9983475257623772,
+            "shift_vs_unadjusted": 0.00022643163959618073,
+            "p_holm": 0.001110967190159727
+          },
+          "cupac": {
+            "effect": 0.4238694975243309,
+            "se": 0.13033525521975187,
+            "ci": [
+              0.16841709137778116,
+              0.6793219036708806
+            ],
+            "p_value": 0.0011453649569847031,
+            "r2": 0.0003063303716873689,
+            "n_covariates": 1,
+            "method": "CUPAC",
+            "rel_lift": 0.6493204801908925,
+            "rel_lift_ci": [
+              0.25799607493459,
+              1.040644885447195
+            ],
+            "variance_ratio_vs_unadjusted": 1.000036778332404,
+            "shift_vs_unadjusted": -0.0005427184122658302,
+            "p_holm": 0.0011453649569847031
+          },
+          "aipw": {
+            "effect": 0.4281239546747253,
+            "se": 0.13136002951596348,
+            "ci": [
+              0.1706630278153184,
+              0.6855848815341322
+            ],
+            "p_value": 0.0011174082727920275,
+            "propensity_clip": 0.01,
+            "share_clipped": 0.0,
+            "rel_lift": 0.6558378308754321,
+            "rel_lift_ci": [
+              0.2614365973940203,
+              1.050239064356844
+            ],
+            "variance_ratio_vs_unadjusted": 1.0158243843577774,
+            "shift_vs_unadjusted": 0.0037117387381285782,
+            "p_holm": 0.0011174082727920275
+          }
+        }
+      },
+      "noncompliance": {},
+      "power": {
+        "visit": {
+          "baseline": 0.10616727682343002,
+          "mde_at_current_n": {
+            "abs_mde": 0.00835371668084791,
+            "rel_mde": 0.07868447727769477,
+            "se": 0.00298178210922837,
+            "n_total": 42693,
+            "treated_share": 0.5009486332654065,
+            "alpha": 0.05,
+            "power": 0.8
+          },
+          "sample_size_for_rel_lift": {
+            "0.01": {
+              "n_total": 2643230,
+              "n_treated": 1324123,
+              "n_control": 1319108,
+              "abs_mde": 0.0010616727682343002,
+              "rel_mde": 0.01,
+              "treated_share": 0.5009486332654065,
+              "alpha": 0.05,
+              "power": 0.8
+            },
+            "0.02": {
+              "n_total": 660808,
+              "n_treated": 331031,
+              "n_control": 329778,
+              "abs_mde": 0.0021233455364686005,
+              "rel_mde": 0.02,
+              "treated_share": 0.5009486332654065,
+              "alpha": 0.05,
+              "power": 0.8
+            },
+            "0.05": {
+              "n_total": 105730,
+              "n_treated": 52966,
+              "n_control": 52765,
+              "abs_mde": 0.005308363841171501,
+              "rel_mde": 0.05,
+              "treated_share": 0.5009486332654065,
+              "alpha": 0.05,
+              "power": 0.8
+            },
+            "0.1": {
+              "n_total": 26433,
+              "n_treated": 13242,
+              "n_control": 13192,
+              "abs_mde": 0.010616727682343003,
+              "rel_mde": 0.1,
+              "treated_share": 0.5009486332654065,
+              "alpha": 0.05,
+              "power": 0.8
+            }
+          }
+        },
+        "conversion": {
+          "baseline": 0.005726086548390125,
+          "mde_at_current_n": {
+            "abs_mde": 0.002046153705424441,
+            "rel_mde": 0.3573389413751896,
+            "se": 0.0007303556901269793,
+            "n_total": 42693,
+            "treated_share": 0.5009486332654065,
+            "alpha": 0.05,
+            "power": 0.8
+          },
+          "sample_size_for_rel_lift": {
+            "0.01": {
+              "n_total": 54515170,
+              "n_treated": 27309300,
+              "n_control": 27205871,
+              "abs_mde": 5.726086548390125e-05,
+              "rel_mde": 0.01,
+              "treated_share": 0.5009486332654065,
+              "alpha": 0.05,
+              "power": 0.8
+            },
+            "0.02": {
+              "n_total": 13628793,
+              "n_treated": 6827326,
+              "n_control": 6801468,
+              "abs_mde": 0.0001145217309678025,
+              "rel_mde": 0.02,
+              "treated_share": 0.5009486332654065,
+              "alpha": 0.05,
+              "power": 0.8
+            },
+            "0.05": {
+              "n_total": 2180607,
+              "n_treated": 1092373,
+              "n_control": 1088235,
+              "abs_mde": 0.00028630432741950625,
+              "rel_mde": 0.05,
+              "treated_share": 0.5009486332654065,
+              "alpha": 0.05,
+              "power": 0.8
+            },
+            "0.1": {
+              "n_total": 545152,
+              "n_treated": 273094,
+              "n_control": 272059,
+              "abs_mde": 0.0005726086548390125,
+              "rel_mde": 0.1,
+              "treated_share": 0.5009486332654065,
+              "alpha": 0.05,
+              "power": 0.8
+            }
+          }
+        },
+        "spend": {
+          "baseline": 0.6527893551112361,
+          "mde_at_current_n": {
+            "abs_mde": 0.3142478015152119,
+            "rel_mde": 0.4813923496985696,
+            "se": 0.11216785392909669,
+            "n_total": 42693,
+            "treated_share": 0.5009486332654065,
+            "alpha": 0.05,
+            "power": 0.8
+          }
+        }
+      }
+    }
+  },
+  "holm_family_size": 6,
+  "timings_seconds": {
+    "checks": 0.0,
+    "arm:Mens E-Mail": 15.2,
+    "arm:Womens E-Mail": 128.2,
+    "total": 143.4
+  },
+  "input_file": "hillstrom.csv.gz"
+}
