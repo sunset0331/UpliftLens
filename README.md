@@ -1,207 +1,155 @@
-#  UpliftLens — Causal Uplift Modeling for Marketing Campaigns
+# UpliftLens: did the campaign work, and for whom?
 
-> **"Which customers' behavior will actually change because of your campaign — not just those who would have converted anyway?"**
+UpliftLens analyses real randomised marketing experiments in three parts:
 
-UpliftLens answers this question using **causal uplift modeling**, an advanced technique from causal inference that estimates **individual treatment effects** — how much more (or less) likely each customer is to convert *because* they received a campaign.
-
----
-
-## What Is Causal Uplift Modeling?
-
-Most marketing ML predicts **who will convert**. That's a response model — it predicts P(conversion | customer). But the highest-probability converters are often **Sure Things**: they would have bought regardless of your email. Targeting them wastes budget.
-
-Uplift modeling instead asks: **what is the causal effect of treatment on each individual?**
-
-```
-Uplift(x) = P(convert | treated, x) − P(convert | not treated, x)
-```
-
-This is the **Individual Treatment Effect (ITE)**, also called the **CATE** (Conditional Average Treatment Effect). Since we never observe the same person in both states simultaneously (the "fundamental problem of causal inference"), we estimate it using machine learning.
-
-### The Four Customer Quadrants
-
-| Segment | Effect of Treatment | Action |
+| Part | Question | Status |
 |---|---|---|
-| **Persuadables** | Converts only if treated | **Target** — highest ROI |
-| **Sure Things** | Converts regardless | Optional — wastes budget |
-| **Lost Causes** | Never converts | Skip |
-| **Sleeping Dogs** | Converts less if treated | **Avoid** — you hurt them |
+| **A. Experiment analysis** | Did the campaign change behaviour, by how much, and can the experiment be trusted? | **Done** on Criteo (below) |
+| **B. Uplift modelling** | *Which* users does the campaign actually persuade? | Being rebuilt with held-out evaluation |
+| **C. Targeting policy** | What is it worth to target only those users? | After Part B |
 
-A naive response model misses this heterogeneity entirely. It mixes Persuadables with Sure Things at the top, wastes budget, and fails to avoid Sleeping Dogs.
-
----
-
-## Repository Structure
-
-```
-upliftlens/
-├── data/
-│   ├── raw/                      ← Hillstrom CSV (auto-downloaded)
-│   └── processed/                ← Cleaned, encoded dataset
-├── notebooks/
-│   ├── 01_eda.ipynb              ← Exploratory Data Analysis
-│   ├── 02_uplift_modeling.ipynb  ← Model training walkthrough
-│   └── 03_evaluation.ipynb       ← Qini, AUUC, segmentation results
-├── src/
-│   ├── etl/
-│   │   └── bootstrap_data.py     ← Download Hillstrom or generate synthetic
-│   ├── models/
-│   │   ├── t_learner.py          ← Two-model approach
-│   │   ├── x_learner.py          ← Cross uplift learner
-│   │   ├── uplift_tree.py        ← Uplift Random Forest
-│   │   └── segment.py            ← 4-quadrant segmentation
-│   └── evaluation/
-│       ├── qini.py               ← Qini curve & coefficient
-│       ├── auuc.py               ← Area Under Uplift Curve
-│       └── business_impact.py    ← Campaign ROI simulation
-├── dashboards/
-│   └── app.py                    ← Streamlit interactive dashboard
-├── outputs/
-│   ├── metrics/                  ← JSON metric results
-│   └── charts/                   ← Saved visualizations
-├── requirements.txt
-└── README.md
-```
+Every number in this README comes from a committed results file in [`outputs/experiment/`](outputs/experiment/), produced by code at a recorded commit.
 
 ---
 
-## Quick Start
+## Data: Criteo Uplift v2.1
 
-### 1. Install dependencies
+A real randomised advertising experiment published by the Criteo AI Lab ([Diemert et al., 2018](https://ailab.criteo.com/criteo-uplift-prediction-dataset/)): **13,979,592 users**, 85 % assigned to see ads (treatment) and 15 % held out (control), with whether each user **visited** the advertiser's site, **converted**, and was actually **exposed** to an ad during the two-week test.
 
-```bash
-pip install -r requirements.txt
-```
-
-### 2. Bootstrap the dataset
-
-```bash
-# Try Hillstrom (real marketing dataset), fallback to synthetic
-python src/etl/bootstrap_data.py
-
-# Or force synthetic with custom size
-python src/etl/bootstrap_data.py --synthetic --n-samples 50000
-```
-
-### 3. Launch the dashboard
-
-```bash
-streamlit run dashboards/app.py
-```
-
-The dashboard will automatically run the full pipeline on first load (T-Learner, X-Learner, Uplift Tree) and cache results.
+Two privacy changes made by Criteo matter for the analysis, both stated on the dataset card:
+- the 12 features `f0`–`f11` are **randomly projected**, so they predict behaviour but have no readable meaning;
+- the file was **sub-sampled non-uniformly** "so that the original incrementality level cannot be deduced". Effect sizes in this file are therefore **not Criteo's real campaign effect**; the project demonstrates method and diagnostics, not Criteo's ROI.
 
 ---
 
-## Methodology
+## Part A: experiment analysis (Criteo, all 13,979,592 rows)
 
-### Dataset: Criteo Uplift v2.1 (14 Million Rows)
+Full report: [`outputs/experiment/criteo/report.md`](outputs/experiment/criteo/report.md) · raw numbers: [`results.json`](outputs/experiment/criteo/results.json)
 
-The project leverages the **Criteo Uplift v2.1 dataset**, one of the largest publicly available datasets for causal inference, constructed from a real-world A/B test run by global ad-tech leader Criteo.
-- **Scale**: 14 million customer rows (processed 80% sample: 11.2 million rows).
-- **Treatment**: Randomized assignment to receive targeted digital ads (85% treatment, 15% control).
-- **Features**: 12 anonymized, high-dimensional user features (`f0` to `f11`).
-- **Outcome**: Conversion (`visit` or `conversion`); this pipeline targets the `visit` event which provides a stronger signal (4.7% base rate vs 0.3%).
+### 1. Can the experiment be trusted? The design checks catch the sub-sampling
 
-### Model 1: T-Learner (Two-Model)
+| Check | Result |
+|---|---|
+| Sample ratio vs the file's 85 / 15 split | exact match (85.0000 %) |
+| Sample ratio vs the 84.6 % the dataset card states | **mismatch** (chi² = 1,717) |
+| Covariate balance, all users | **all 12 features imbalanced beyond 4 SE** (max standardised difference 0.049, f3; under randomisation ~0.0007 is expected) |
+| Balance among non-visitors | imbalance halves (max 0.024) but remains |
+| Propensity model ROC AUC | 0.511 (0.5 under randomisation) |
+| Duplicate rows | 9.0 %, all among non-visitors (0.00 % of visitors) |
 
-Train two separate binary classifiers — one on the treated group, one on control:
-```
-μ̂₁(x) = E[Y | X=x, T=1]
-μ̂₀(x) = E[Y | X=x, T=0]
-τ̂(x) = μ̂₁(x) − μ̂₀(x)
-```
-Simple, interpretable, but can overfit on small treatment/control splits.
-Base learner: **LightGBM**.
+In a clean experiment, treated and control users look alike before treatment. Here they do not, which is what the documented non-uniform sub-sampling would produce. The imbalance shrinks but does not vanish among non-visitors, so the sampling was not purely outcome-based.
 
-### Model 2: X-Learner (Cross-Fit)
+<img src="outputs/experiment/criteo/charts/covariate_balance.png" width="70%">
 
-More sophisticated 4-stage estimator by [Künzel et al. (2019)](https://arxiv.org/abs/1706.03461):
-1. Fit μ̂₀ and μ̂₁ (same as T-Learner)
-2. Impute treatment effects using cross-predictions:
-   - Treated units: `D̃₁ = Y − μ̂₀(X)`
-   - Control units: `D̃₀ = μ̂₁(X) − Y`
-3. Fit two effect estimators τ̂₁(x) and τ̂₀(x) on these residuals
-4. Average with propensity weights: `τ̂(x) = g(x)·τ̂₀(x) + (1−g(x))·τ̂₁(x)`
+### 2. How big is the effect? Adjustment removes about a third of the raw lift
 
-Advantage: Handles imbalanced treatment/control ratios better; typically outperforms T-Learner.
+| Estimator | Visit effect | Relative lift | Conversion effect | Relative lift |
+|---|---|---|---|---|
+| Unadjusted difference | +1.034 pp | +27.1 % | +0.115 pp | +59.4 % |
+| Regression adjustment (ANCOVA) | +0.698 pp | +18.3 % | +0.092 pp | +47.3 % |
+| CUPAC (cross-fitted ML covariate) | +0.635 pp | +16.6 % | +0.090 pp | +46.2 % |
+| Doubly robust (AIPW) | +0.747 pp | +19.6 % | +0.100 pp | +51.6 % |
 
-### Model 3: Uplift Random Forest
+Control rates: visit 3.820 %, conversion 0.194 %. All intervals are in the report; every estimate is far from zero.
 
-Uses `causalml`'s `UpliftRandomForestClassifier` which optimizes tree splits on **treatment effect heterogeneity** (KL divergence criterion) rather than standard impurity measures. Directly models the CATE.
+- **The raw difference overstates the effect.** The features that differ between groups also predict visiting, so part of the raw +1.03 pp is the imbalance, not the ads. Three independent adjustments put the visit lift at **+0.64 to +0.75 pp (+17 % to +20 %)**.
+- **At 14 M users the adjusted estimates disagree with each other by more than their own intervals** (CUPAC [0.61, 0.66] vs AIPW [0.72, 0.77]). The defensible statement is the range across methods, not any single interval: model choice matters once sampling noise is this small.
+- Adjustment also narrows the intervals (standard error 0.83–0.87× the unadjusted one for visit).
 
----
+<img src="outputs/experiment/criteo/charts/effects_forest.png" width="85%">
 
-## Evaluation Metrics
+### 3. Being assigned vs actually seeing an ad
 
-Standard classification metrics (accuracy, F1) are **meaningless** for uplift modeling — you never observe the counterfactual outcome for any individual. We use uplift-specific metrics:
+Only **3.6 %** of treated users were actually exposed (control users never were). The effect of *assignment* (ITT, above) is therefore diluted; the effect of *exposure* on the users that assignment gets exposed is estimated with the Wald / instrumental-variable estimator (LATE = ITT ÷ exposure rate):
 
-### Qini Curve & Coefficient
+| Visit | Estimate |
+|---|---|
+| Effect of assignment (ITT) | +1.03 pp |
+| Effect of exposure (LATE, Wald) | **+28.7 pp** [27.9, 29.5] |
+| Effect of exposure (LATE, covariate-adjusted AIPW) | **+21.2 pp** [20.5, 21.9] |
+| Naive: exposed vs control | +37.6 pp (selection-biased) |
 
-Rank customers by predicted uplift (descending). For each top-k% of population:
-```
-Qini(k) = Σ(treated conversions) − Σ(control conversions) × (N_treated / N_control)
-```
-The Qini coefficient is the area between the model curve and the random targeting diagonal. Higher = better.
+Comparing exposed users with everyone else overstates the effect by about 9–16 pp: the users ads reach were already more likely to visit. The IV estimate removes that selection.
 
-### AUUC (Area Under Uplift Curve)
+<img src="outputs/experiment/criteo/charts/assignment_vs_exposure.png" width="85%">
 
-For each top-k%, compute the observed ATE within that subgroup. Plot vs. k. Area under this curve = AUUC. A model with no uplift-ranking ability has AUUC equal to random.
+### 4. Power
 
----
+At this size the test can detect a **1.1 %** relative change in visits and **4.8 %** in conversions (80 % power, α = 0.05). A follow-up test of a +2 % conversion lift would need about **79 million** users at the same 85/15 split; see the [power curve](outputs/experiment/criteo/charts/power_curve.png).
 
-## Results (Sample — fill in after running)
+### Methods
 
-<p align="center">
-  <img src="outputs/charts/qini_coefficients.png" width="48%" />
-  <img src="outputs/charts/auuc_scores.png" width="48%" />
-</p>
-
-| Model | Qini Coefficient | AUUC | vs. Naive Response |
-|---|---|---|---|
-| T-Learner | **+56,551.4** | **+0.0206** | +14,690.4 Qini |
-| X-Learner | +41,879.1 | +0.0190 | +18.2 Qini |
-| Uplift Tree | *(install causalml)* | *(install causalml)* | — |
-| Naive Response | +41,861.0 | +0.0145 | baseline |
-| Random | 0.0 | 0.0 | — |
-
-> **Note**: Results above are trained on an 80% sample of the Criteo Uplift v2.1 dataset (**11.2 million rows**).
-
-### Segment Breakdown
-
-| Segment | Count | % of Pop |
+| Step | Method | Code |
 |---|---|---|
-| **Lost Cause** | 7,602,459 | 68.0% |
-| **Persuadable** | 3,055,335 | 27.3% |
-| **Sure Thing** | 523,123 | 4.7% |
-| **Sleeping Dog** | 2,756 | <0.1% |
+| Sample ratio | χ² goodness of fit against the designed split | [`srm.py`](src/experiment/srm.py) |
+| Balance | standardised mean differences with z-scores; cross-fitted propensity AUC; balance within outcome strata | [`balance.py`](src/experiment/balance.py) |
+| Effects | difference in proportions with Wald / delta-method intervals | [`effects.py`](src/experiment/effects.py) |
+| Adjustment | ANCOVA with HC1 robust errors; CUPAC; AIPW with 3-fold cross-fitted gradient boosting | [`adjustment.py`](src/experiment/adjustment.py) |
+| Non-compliance | Wald / IV estimate with delta-method and influence-function errors | [`noncompliance.py`](src/experiment/noncompliance.py) |
+| Power | minimum detectable effect and sample size, unequal allocation | [`power.py`](src/experiment/power.py) |
 
-### Business Impact
-
-> "By targeting only the top **3%** of customers ranked by predicted uplift, we captured **46.4%** of total incremental conversions while spending only **3%** of the budget needed to contact everyone — a **97% spend reduction** vs. naive targeting, with ROI improving from −89% to +69%."
-
-### Key Business Insights
-1. **The "Do Not Disturb" reality**: In real-world digital advertising (like this 11M+ Criteo dataset), "Sleeping Dogs" (people who react negatively to ads) are incredibly rare (<0.1%). Digital ads mostly suffer from being ignored, not from causing active churn.
-2. **The invisible majority**: Nearly 68% of customers are "Lost Causes" who will never convert, and ~5% are "Sure Things" who convert regardless. The naive response model targets Sure Things heavily because they have a high overall conversion probability, completely wasting marketing budget.
-3. **Extreme sparsity requires extreme precision**: The baseline effect of the ad was tiny (only a +1.03% lift on average). However, by isolating the exact 3% of users who are highly persuadable, the model acts as a scalpel, saving 97% of the budget while retaining almost half of the total campaign value.
+Every estimator is tested on simulated data with a known true effect (interval coverage, bias removal under imbalance, IV recovery under selection): [`tests/`](tests/). A plain-language walkthrough of each method is in [`docs/experiment_analysis.md`](docs/experiment_analysis.md).
 
 ---
 
-## Resume Bullet (fill in real numbers)
+## Part B: uplift modelling (being rebuilt)
 
-> "Built a causal uplift modeling system (T-Learner / X-Learner using LightGBM) on 11.2 million rows from the Criteo Uplift dataset to identify customers whose behavior is actually changed by treatment; achieved AUUC of **0.0206** (T-Learner), estimated **97% improvement** in campaign spend efficiency vs. naive response-model targeting, turning a −89% ROI campaign into a profitable +69% ROI campaign."
+Average effects hide who responds. Uplift modelling estimates each user's effect:
+
+```
+uplift(x) = P(visit | treated, x) − P(visit | control, x)
+```
+
+| Segment | Effect of treatment | Action |
+|---|---|---|
+| **Persuadables** | act only if treated | target |
+| **Sure Things** | act regardless | wasted budget |
+| **Lost Causes** | never act | skip |
+| **Sleeping Dogs** | act *less* if treated | avoid |
+
+The T-learner, X-learner ([Künzel et al., 2019](https://arxiv.org/abs/1706.03461)) and uplift tree in [`src/models/`](src/models/) and the Qini / AUUC metrics in [`src/evaluation/`](src/evaluation/) are being rebuilt: the earlier results were computed on the same data the models were trained on, so they have been removed rather than reported. The rebuild evaluates on a held-out split with confidence intervals.
 
 ---
+
+## Reproduce
+
+```bash
+python -m venv .venv && .venv/bin/pip install numpy pandas scipy scikit-learn pyarrow matplotlib pytest
+.venv/bin/python -m pytest                     # 17 tests, ~5 s
+
+# Full analysis (needs the 3.2 GB Criteo CSV; runs in ~1 h on 4 CPUs)
+.venv/bin/python scripts/run_experiment_analysis.py --data criteo-uplift-v2.1.csv --out outputs/experiment/criteo
+```
+
+The full run used a Kaggle CPU kernel ([`kaggle/experiment/`](kaggle/experiment/)). [`kaggle/package_code.sh`](kaggle/package_code.sh) uploads the committed code with its commit hash, so each result is tied to the exact code that produced it ([`run.json`](outputs/experiment/criteo/run.json)). [`kaggle/profile/`](kaggle/profile/) profiles the raw file before any analysis.
+
+## Repository layout
+
+```
+src/experiment/    Part A: design checks, effects, adjustment, non-compliance, power, report
+src/models/        Part B: T-learner, X-learner, uplift tree, segmentation (being rebuilt)
+src/evaluation/    Part B/C: Qini, AUUC, campaign simulation (being rebuilt)
+src/etl/           data loading
+scripts/           command-line runners
+kaggle/            Kaggle kernels and code packaging
+tests/             pytest suite
+outputs/           committed results, reports and charts
+docs/              methodology and a walkthrough of the experiment analysis
+dashboards/        Streamlit dashboard (Part B)
+```
 
 ## References
 
-- Künzel, S.R., et al. (2019). [Metalearners for estimating heterogeneous treatment effects using machine learning](https://arxiv.org/abs/1706.03461). *PNAS*.
-- Radcliffe, N.J. (2007). [Using control groups to target on predicted lift](https://www.stochasticsolutions.com/pdf/sig-based-up-modeling.pdf). *DMA Analytics*.
-- Gutierrez, P., & Gérardy, J.Y. (2017). [Causal inference and uplift modelling](https://proceedings.mlr.press/v67/gutierrez17a.html). *JMLR*.
-- Chen, H., et al. (2020). [Causalml: Python package for causal machine learning](https://arxiv.org/abs/2002.11631).
-
----
+- Diemert, E., Betlei, A., Renaudin, C., Amini, M.-R. (2018). *A Large Scale Benchmark for Uplift Modeling.* Criteo AI Lab.
+- Deng, A., Xu, Y., Kohavi, R., Walker, T. (2013). *Improving the sensitivity of online controlled experiments by utilizing pre-experiment data* (CUPED). WSDM.
+- DoorDash Engineering (2020). *Improving experimental power through Control Using Predictions as Covariates* (CUPAC).
+- Robins, J., Rotnitzky, A., Zhao, L. (1994). Estimation of regression coefficients when some regressors are not always observed (AIPW). *JASA*.
+- Chernozhukov, V., et al. (2018). Double/debiased machine learning for treatment and structural parameters (cross-fitting). *Econometrics Journal*.
+- Angrist, J., Imbens, G., Rubin, D. (1996). Identification of causal effects using instrumental variables (LATE). *JASA*.
+- Fabijan, A., et al. (2019). Diagnosing sample ratio mismatch in online controlled experiments. *KDD*.
+- Künzel, S., et al. (2019). Metalearners for estimating heterogeneous treatment effects using machine learning. *PNAS*.
+- Radcliffe, N. (2007). Using control groups to target on predicted lift. *DMA Analytics*.
 
 ## License
 
-MIT License — see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE).
