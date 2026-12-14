@@ -130,4 +130,4 @@ Control 0.65279, treated 1.07720.
 | Womens E-Mail vs No E-Mail | conversion | 0.00573 | +0.205 pp / +35.7% | 54,515,170 | 13,628,793 | 2,180,607 | 545,152 |
 | Womens E-Mail vs No E-Mail | spend | 0.65279 | +0.3142 / +48.1% | – | – | – | – |
 
-Run: ML steps on, 3-fold cross-fitting, seed 42; timings (s): {'checks': 0.0, 'arm:Mens E-Mail': 15.2, 'arm:Womens E-Mail': 128.2, 'total': 143.4}.
+Run: ML steps on, 3-fold cross-fitting, seed 42; timings (s): {'checks': 0.0, 'arm:Mens E-Mail': 12.8, 'arm:Womens E-Mail': 12.8, 'total': 25.7}.
