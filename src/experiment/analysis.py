@@ -86,7 +86,13 @@ def run(df: pd.DataFrame, spec: DatasetSpec, ml: bool = True, n_folds: int = 3, 
     start = time.time()
     timings: Dict[str, float] = {}
 
+    # Balance is checked on every covariate; adjustment uses the adjustment set, which
+    # leaves out covariates the spec marks as possibly affected by earlier assignment.
     X_all, names = feature_matrix(df, spec)
+    if spec.suspect_features:
+        X_adj_all, adj_names = feature_matrix(df, spec, exclude_suspect=True)
+    else:
+        X_adj_all, adj_names = X_all, names
     arm = df[ARM].to_numpy()
     counts = {a: int((arm == a).sum()) for a in spec.design_shares}
 
@@ -98,6 +104,8 @@ def run(df: pd.DataFrame, spec: DatasetSpec, ml: bool = True, n_folds: int = 3, 
         "n": int(len(df)),
         "arm_counts": counts,
         "n_features": len(names),
+        "n_adjustment_features": len(adj_names),
+        "suspect_features": list(spec.suspect_features),
         "ml": ml,
         "n_folds": n_folds,
         "seed": seed,
@@ -116,6 +124,7 @@ def run(df: pd.DataFrame, spec: DatasetSpec, ml: bool = True, n_folds: int = 3, 
         s = time.time()
         m = (arm == a) | (arm == spec.control)
         X = X_all if m.all() else X_all[m]
+        XA = X_adj_all if m.all() else X_adj_all[m]
         t = (arm[m] == a).astype(np.int8)
         n_t, n_c = int(t.sum()), int(len(t) - t.sum())
         share = n_t / len(t)
@@ -135,12 +144,15 @@ def run(df: pd.DataFrame, spec: DatasetSpec, ml: bool = True, n_folds: int = 3, 
         if ml:
             from sklearn.metrics import roc_auc_score
 
-            e = cross_fit_predict(t, X, folds, seed=seed, kind="binary")
+            if spec.suspect_features:
+                e_all = cross_fit_predict(t, X, folds, seed=seed, kind="binary")
+                comp["balance"]["propensity_auc_all_covariates"] = float(roc_auc_score(t, e_all))
+            e = cross_fit_predict(t, XA, folds, seed=seed, kind="binary")
             comp["balance"]["propensity_auc"] = float(roc_auc_score(t, e))
             if spec.exposure_col:
                 d = df[spec.exposure_col].to_numpy()[m].astype(np.int8)
-                mu1_d = cross_fit_predict(d, X, folds, mask=t == 1, seed=seed, kind="binary")
-                mu0_d = cross_fit_predict(d, X, folds, mask=t == 0, seed=seed, kind="binary")
+                mu1_d = cross_fit_predict(d, XA, folds, mask=t == 1, seed=seed, kind="binary")
+                mu0_d = cross_fit_predict(d, XA, folds, mask=t == 0, seed=seed, kind="binary")
                 psi_d = aipw(d, t, mu1_d, mu0_d, e)["psi"]
 
         comp["effects"], comp["noncompliance"], comp["power"] = {}, {}, {}
@@ -155,22 +167,28 @@ def run(df: pd.DataFrame, spec: DatasetSpec, ml: bool = True, n_folds: int = 3, 
                 y = y.astype(np.float64)
                 unadj = mean_effect(y[t == 1], y[t == 0], alpha=alpha)
                 base = unadj["mean_control"]
-            entry = {"kind": kind, "unadjusted": unadj, "ancova": _relative(ancova(y, t, X, alpha=alpha), base)}
+            entry = {"kind": kind, "unadjusted": unadj, "ancova": _relative(ancova(y, t, XA, alpha=alpha), base)}
+            if spec.suspect_features:
+                sens = _relative(ancova(y, t, X, alpha=alpha), base)
+                sens["covariates"] = "all, including suspect features"
+                entry["sensitivity_ancova_all_covariates"] = sens
             psi_y = None
             if ml:
-                g = cross_fit_predict(y, X, folds, seed=seed, kind=kind)
+                g = cross_fit_predict(y, XA, folds, seed=seed, kind=kind)
                 entry["cupac"] = _relative(cupac(y, t, g, alpha=alpha), base)
-                mu1 = cross_fit_predict(y, X, folds, mask=t == 1, seed=seed, kind=kind)
-                mu0 = cross_fit_predict(y, X, folds, mask=t == 0, seed=seed, kind=kind)
+                mu1 = cross_fit_predict(y, XA, folds, mask=t == 1, seed=seed, kind=kind)
+                mu0 = cross_fit_predict(y, XA, folds, mask=t == 0, seed=seed, kind=kind)
                 est = aipw(y, t, mu1, mu0, e, alpha=alpha)
                 psi_y = est.pop("psi")
                 entry["aipw"] = _relative(est, base)
             for key, est in entry.items():
-                if key in ESTIMATORS and key != "unadjusted":
-                    est["variance_ratio_vs_unadjusted"] = (est["se"] / unadj["se"]) ** 2
-                    est["shift_vs_unadjusted"] = est["effect"] - unadj["abs_effect"]
-                if key in ESTIMATORS:
-                    p_values[key][(a, outcome)] = est["p_value"]
+                if key == "kind" or key == "unadjusted":
+                    continue
+                est["variance_ratio_vs_unadjusted"] = (est["se"] / unadj["se"]) ** 2
+                est["shift_vs_unadjusted"] = est["effect"] - unadj["abs_effect"]
+            for key in ESTIMATORS:  # the sensitivity estimate is a robustness check, not in the Holm family
+                if key in entry:
+                    p_values[key][(a, outcome)] = entry[key]["p_value"]
             comp["effects"][outcome] = entry
 
             if spec.exposure_col:

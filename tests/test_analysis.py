@@ -75,3 +75,37 @@ def test_quick_mode_skips_ml_steps():
     effects = res["comparisons"]["A"]["effects"]["visit"]
     assert "aipw" not in effects and "cupac" not in effects
     assert "propensity_auc" not in res["comparisons"]["A"]["balance"]
+
+
+SUSPECT_SPEC = DatasetSpec(
+    name="synthetic_suspect",
+    title="Synthetic test with a covariate shifted by earlier assignment",
+    control="ctrl",
+    arms=("A",),
+    design_shares={"A": 0.8, "ctrl": 0.2},
+    outcomes={"visit": "binary"},
+    primary_outcome="visit",
+    numeric_features=("x1", "history"),
+    suspect_features=("history",),
+    loader=lambda p: None,
+)
+
+
+def test_suspect_covariate_is_checked_but_not_used_for_adjustment():
+    rng = np.random.default_rng(3)
+    n = 40_000
+    arm = rng.choice(["A", "ctrl"], size=n, p=[0.8, 0.2])
+    x1 = rng.normal(size=n)
+    history = rng.normal(size=n) + 0.3 * (arm == "A")  # shifted by earlier assignment
+    visit = (rng.random(n) < 0.10 + 0.04 * (arm == "A") + 0.05 * (x1 > 0)).astype(int)
+    df = pd.DataFrame({ARM: arm, "x1": x1, "history": history, "visit": visit})
+    res = run(df, SUSPECT_SPEC, ml=False)
+    assert res["suspect_features"] == ["history"]
+    assert res["n_adjustment_features"] == res["n_features"] - 1
+    comp = res["comparisons"]["A"]
+    worst = comp["balance"]["summary"]["worst_feature"]
+    assert worst == "history"  # the balance check still sees it
+    eff = comp["effects"]["visit"]
+    assert abs(eff["ancova"]["effect"] - 0.04) < 4 * eff["ancova"]["se"]
+    assert "sensitivity_ancova_all_covariates" in eff
+    assert "p_holm" not in eff["sensitivity_ancova_all_covariates"]

@@ -48,6 +48,10 @@ class DatasetSpec:
     loader: Callable[[Path], pd.DataFrame]     # raw file -> frame with an ARM column
     categorical_features: Tuple[str, ...] = ()
     exposure_col: Optional[str] = None
+    # Recorded before the test but possibly changed by earlier assignment (e.g. responses
+    # to previous campaigns when control is a long-running holdout). Kept in the balance
+    # check, left out of the adjustment set, and used only in a sensitivity estimate.
+    suspect_features: Tuple[str, ...] = ()
     documented_shares: Optional[Dict[str, float]] = None
     source: str = ""
     notes: Tuple[str, ...] = field(default_factory=tuple)
@@ -125,9 +129,15 @@ LENTA = DatasetSpec(
     primary_outcome="response_att",
     numeric_features=(),  # filled from the file: every numeric column except the outcome
     categorical_features=("gender",),
+    suspect_features=("response_sms", "response_viber"),
     loader=_load_lenta,
     source="https://github.com/maks-sh/scikit-uplift-data (lenta-v1)",
-    notes=("153 of 195 columns have missing values (up to 72 %); handled with mean imputation plus indicators.",),
+    notes=(
+        "153 of 195 columns have missing values (up to 72 %); handled with mean imputation plus indicators.",
+        "response_sms and response_viber (share of responses to previous SMS / Viber campaigns) are the most "
+        "imbalanced covariates (test customers have fewer zero-response histories). They may reflect earlier "
+        "campaign assignment, so they are excluded from the adjustment set and used only in a sensitivity estimate.",
+    ),
 )
 
 SPECS = {s.name: s for s in (CRITEO, HILLSTROM, LENTA)}
@@ -140,18 +150,22 @@ def numeric_features(df: pd.DataFrame, spec: DatasetSpec) -> List[str]:
     return [c for c in df.columns if c not in excluded and pd.api.types.is_numeric_dtype(df[c])]
 
 
-def feature_matrix(df: pd.DataFrame, spec: DatasetSpec) -> Tuple[np.ndarray, List[str]]:
+def feature_matrix(df: pd.DataFrame, spec: DatasetSpec, exclude_suspect: bool = False) -> Tuple[np.ndarray, List[str]]:
     """Pre-treatment covariates as a dense float matrix with no missing values.
 
     - numeric columns: missing values filled with the column mean, plus a
       `<col>__missing` indicator for every column that has any missing value
       (valid for adjustment in an experiment because covariates are pre-treatment);
     - categorical columns: one-hot, first level dropped, missing as its own level.
-    Constant columns are dropped.
+    Constant and duplicate columns are dropped. With exclude_suspect, the spec's
+    suspect_features are left out (the adjustment set).
     """
     blocks: List[np.ndarray] = []
     names: List[str] = []
+    skip = set(spec.suspect_features) if exclude_suspect else set()
     for col in numeric_features(df, spec):
+        if col in skip:
+            continue
         x = df[col].to_numpy(dtype=np.float64)
         miss = np.isnan(x)
         if miss.any():
@@ -167,4 +181,20 @@ def feature_matrix(df: pd.DataFrame, spec: DatasetSpec) -> Tuple[np.ndarray, Lis
         names.extend(dummies.columns)
     X = np.hstack(blocks) if blocks else np.empty((len(df), 0))
     keep = X.std(axis=0) > 0
-    return X[:, keep], [n for n, k in zip(names, keep) if k]
+    X, names = X[:, keep], [n for n, k in zip(names, keep) if k]
+    return _drop_duplicate_columns(X, names)
+
+
+def _drop_duplicate_columns(X: np.ndarray, names: List[str]) -> Tuple[np.ndarray, List[str]]:
+    """Remove columns identical to an earlier one (e.g. missing-value indicators of
+    columns that are always missing together), which would make the design singular."""
+    seen: Dict[int, List[int]] = {}
+    keep: List[int] = []
+    for j in range(X.shape[1]):
+        col = np.ascontiguousarray(X[:, j])
+        h = hash(col.tobytes())
+        if any(np.array_equal(col, X[:, i]) for i in seen.get(h, [])):
+            continue
+        seen.setdefault(h, []).append(j)
+        keep.append(j)
+    return X[:, keep], [names[j] for j in keep]

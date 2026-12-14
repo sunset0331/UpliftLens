@@ -16,6 +16,7 @@ ESTIMATORS = [
     ("ancova", "Regression adjustment (ANCOVA)"),
     ("cupac", "CUPAC"),
     ("aipw", "Doubly robust (AIPW)"),
+    ("sensitivity_ancova_all_covariates", "Sensitivity: ANCOVA incl. suspect covariates"),
 ]
 TOP_FEATURES = 12
 
@@ -43,6 +44,9 @@ def markdown(res: Dict) -> str:
     L += ["", f"{res['n']:,} units; arms: " + ", ".join(f"{a} {c:,}" for a, c in res["arm_counts"].items())
           + f". {res['n_features']} covariates after encoding. Missing cells {dq['missing_cells']:,} in "
           f"{dq['columns_with_missing']} columns. Duplicate rows {dq['duplicate_rows']:,} ({dq['duplicate_share']:.1%})."]
+    if res.get("suspect_features"):
+        L += ["", f"Adjustment uses {res['n_adjustment_features']} covariates; excluded as possibly affected by earlier "
+              f"assignment: {', '.join(res['suspect_features'])} (sensitivity row includes them)."]
 
     L += ["", "## Design checks", "", "| Check | Result |", "|---|---|"]
     for label, s in res["srm"].items():
@@ -61,6 +65,8 @@ def markdown(res: Dict) -> str:
                      f"({ss['worst_feature']}); {ss['n_systematic']} beyond {ss['z_threshold']} SE |")
         if "propensity_auc" in b:
             L.append(f"| Propensity ROC AUC, {a} vs {comp['control']} | {b['propensity_auc']:.4f} (0.5 under randomisation) |")
+        if "propensity_auc_all_covariates" in b:
+            L.append(f"| Propensity ROC AUC incl. suspect covariates | {b['propensity_auc_all_covariates']:.4f} |")
 
     for a, comp in res["comparisons"].items():
         rows = sorted(comp["balance"]["features"], key=lambda r: -abs(r["z"]))[:TOP_FEATURES]

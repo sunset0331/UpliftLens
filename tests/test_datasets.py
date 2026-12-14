@@ -33,22 +33,41 @@ def test_numeric_features_for_lenta_exclude_outcome_arm_and_categoricals():
 
 
 def test_feature_matrix_imputes_adds_indicators_and_one_hot():
+    # Six rows with deliberately distinct columns (with fewer rows, 0/1 columns can
+    # coincide and are then, correctly, removed as duplicates).
     df = pd.DataFrame({
-        "recency": [1.0, 2.0, 3.0, 4.0],
-        "history": [10.0, np.nan, 30.0, np.nan],
-        "mens": [1, 1, 1, 1],                      # constant: dropped
-        "womens": [0, 1, 0, 1],
-        "newbie": [1, 0, 0, 1],
-        "zip_code": ["Urban", "Rural", None, "Urban"],
-        "channel": ["Web", "Phone", "Web", "Web"],
+        "recency": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0],
+        "history": [10.0, np.nan, 30.0, np.nan, 50.0, 60.0],
+        "mens": [1, 1, 1, 1, 1, 1],                  # constant: dropped
+        "womens": [0, 1, 1, 0, 1, 0],
+        "newbie": [1, 1, 0, 0, 0, 1],
+        "zip_code": ["Urban", "Rural", None, "Urban", "Rural", "Urban"],
+        "channel": ["Web", "Phone", "Web", "Web", "Phone", "Web"],
     })
     X, names = feature_matrix(df, HILLSTROM)
     assert not np.isnan(X).any()
     assert "mens" not in names
-    hist = X[:, names.index("history")]
-    assert hist.tolist() == [10.0, 20.0, 30.0, 20.0]  # missing -> column mean
-    assert X[:, names.index("history__missing")].tolist() == [0, 1, 0, 1]
+    assert X[:, names.index("history")].tolist() == [10.0, 37.5, 30.0, 37.5, 50.0, 60.0]  # missing -> mean
+    assert X[:, names.index("history__missing")].tolist() == [0, 1, 0, 1, 0, 0]
     zip_cols = [n for n in names if n.startswith("zip_code=")]
-    assert len(zip_cols) == 2  # 3 levels incl. missing, first dropped
-    assert "zip_code=__missing__" in zip_cols
-    assert X.shape == (4, len(names))
+    assert sorted(zip_cols) == ["zip_code=Urban", "zip_code=__missing__"]  # 3 levels, first dropped
+    assert names.count("womens") == 1 and names.count("newbie") == 1
+    assert X.shape == (6, len(names))
+
+
+def test_feature_matrix_drops_duplicate_columns():
+    df = pd.DataFrame({"a": [1.0, np.nan, 3.0, np.nan], "b": [5.0, np.nan, 7.0, np.nan],
+                       "gender": ["M", "F", "M", "F"], "response_att": [0, 1, 0, 1], ARM: ["test"] * 4})
+    X, names = feature_matrix(df, LENTA)
+    assert names.count("a__missing") == 1 and "b__missing" not in names  # identical indicator dropped
+    assert X.shape[1] == len(names)
+
+
+def test_feature_matrix_can_exclude_suspect_features():
+    df = pd.DataFrame({"age": [30.0, 40.0, 50.0], "response_sms": [0.1, 0.9, np.nan],
+                       "gender": ["M", "F", "M"], "response_att": [0, 1, 0], ARM: ["test", "control", "test"]})
+    _, all_names = feature_matrix(df, LENTA)
+    _, adj_names = feature_matrix(df, LENTA, exclude_suspect=True)
+    assert "response_sms" in all_names and "response_sms__missing" in all_names
+    assert not any(n.startswith("response_sms") for n in adj_names)
+    assert "age" in adj_names
