@@ -115,14 +115,27 @@ def _classifier(seed: int):
                                           early_stopping=False, random_state=seed)
 
 
-def cross_fit_proba(y, X, folds: Folds, mask: Optional[np.ndarray] = None, seed: int = 42) -> np.ndarray:
-    """Out-of-fold P(y=1 | X) for every unit.
+def _regressor(seed: int):
+    from sklearn.ensemble import HistGradientBoostingRegressor
 
-    With `mask`, each fold's model is trained only on masked training units (e.g.
-    treated units for mu_1) but still predicts for all held-out units. If a
-    training subset has a single class, its constant rate is predicted.
+    return HistGradientBoostingRegressor(max_iter=200, learning_rate=0.05, max_leaf_nodes=31,
+                                         min_samples_leaf=500, l2_regularization=1.0,
+                                         early_stopping=False, random_state=seed)
+
+
+def cross_fit_predict(y, X, folds: Folds, mask: Optional[np.ndarray] = None, seed: int = 42,
+                      kind: str = "binary") -> np.ndarray:
+    """Out-of-fold predictions of y from X for every unit.
+
+    kind="binary" predicts P(y=1 | X) with a classifier; kind="continuous"
+    predicts E[y | X] with a regressor. With `mask`, each fold's model is
+    trained only on masked training units (e.g. treated units for mu_1) but
+    still predicts for all held-out units. If the training outcome is constant,
+    that constant is predicted.
     """
-    y = np.asarray(y).astype(np.int8)
+    if kind not in ("binary", "continuous"):
+        raise ValueError("kind must be 'binary' or 'continuous'")
+    y = np.asarray(y).astype(np.int8 if kind == "binary" else np.float64)
     X = np.asarray(X, dtype=np.float32)
     out = np.empty(len(y), dtype=float)
     for train, test in folds:
@@ -132,10 +145,20 @@ def cross_fit_proba(y, X, folds: Folds, mask: Optional[np.ndarray] = None, seed:
         if y_train.min() == y_train.max():
             out[test] = float(y_train[0])
             continue
-        model = _classifier(seed)
-        model.fit(X[train], y_train)
-        out[test] = model.predict_proba(X[test])[:, 1]
+        if kind == "binary":
+            model = _classifier(seed)
+            model.fit(X[train], y_train)
+            out[test] = model.predict_proba(X[test])[:, 1]
+        else:
+            model = _regressor(seed)
+            model.fit(X[train], y_train)
+            out[test] = model.predict(X[test])
     return out
+
+
+def cross_fit_proba(y, X, folds: Folds, mask: Optional[np.ndarray] = None, seed: int = 42) -> np.ndarray:
+    """Out-of-fold P(y=1 | X); see cross_fit_predict."""
+    return cross_fit_predict(y, X, folds, mask=mask, seed=seed, kind="binary")
 
 
 # ── CUPAC ────────────────────────────────────────────────────────────────────

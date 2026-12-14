@@ -73,3 +73,40 @@ def mean_difference(y_t, y_c, alpha: float = 0.05) -> Dict:
         "ci": [diff - z * se, diff + z * se],
         "p_value": float(2 * stats.norm.sf(abs(diff / se))) if se > 0 else float("nan"),
     }
+
+
+def mean_effect(y_t, y_c, alpha: float = 0.05) -> Dict:
+    """Effect on a continuous outcome (e.g. spend): difference in means and relative lift.
+
+    Welch standard error for the difference; the relative lift mean_t / mean_c - 1
+    has a delta-method interval on log(mean_t / mean_c) with
+        Var(log mean) ~= s^2 / (n * mean^2),
+    which needs positive means and is accurate when each arm has many units.
+    Skewed outcomes (most users spend 0) are fine for the mean at large n.
+    """
+    import numpy as np
+
+    y_t, y_c = np.asarray(y_t, dtype=float), np.asarray(y_c, dtype=float)
+    base = mean_difference(y_t, y_c, alpha=alpha)
+    m_t, m_c = float(y_t.mean()), float(y_c.mean())
+    out = {
+        "n_treated": int(len(y_t)),
+        "n_control": int(len(y_c)),
+        "mean_treated": m_t,
+        "mean_control": m_c,
+        "abs_effect": base["effect"],
+        "se": base["se"],
+        "ci": base["ci"],
+        "p_value": base["p_value"],
+        "alpha": alpha,
+    }
+    if m_t > 0 and m_c > 0:
+        z = stats.norm.ppf(1 - alpha / 2)
+        se_log = math.sqrt(y_t.var(ddof=1) / (len(y_t) * m_t ** 2) + y_c.var(ddof=1) / (len(y_c) * m_c ** 2))
+        log_rr = math.log(m_t / m_c)
+        out["rel_lift"] = m_t / m_c - 1
+        out["rel_lift_ci"] = [math.exp(log_rr - z * se_log) - 1, math.exp(log_rr + z * se_log) - 1]
+    else:
+        out["rel_lift"] = None
+        out["rel_lift_ci"] = None
+    return out
