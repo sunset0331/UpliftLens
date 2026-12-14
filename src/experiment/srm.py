@@ -40,3 +40,26 @@ def srm_test(n_treated: int, n_control: int, expected_treated_share: float, alph
         "alpha": alpha,
         "srm_detected": p_value < alpha,
     }
+
+
+def srm_test_multi(observed: Dict[str, int], expected_shares: Dict[str, float], alpha: float = SRM_ALPHA) -> Dict:
+    """Sample ratio test for any number of arms: chi-square goodness of fit, k - 1 degrees of freedom."""
+    if set(observed) != set(expected_shares):
+        raise ValueError("observed and expected_shares must name the same arms")
+    total_share = sum(expected_shares.values())
+    if abs(total_share - 1) > 1e-6:
+        raise ValueError("expected_shares must sum to 1")
+    n = sum(observed.values())
+    chi2 = sum((observed[a] - n * expected_shares[a]) ** 2 / (n * expected_shares[a]) for a in observed)
+    dof = len(observed) - 1
+    p_value = float(stats.chi2.sf(chi2, df=dof))
+    return {
+        "observed": {a: int(v) for a, v in observed.items()},
+        "observed_shares": {a: v / n for a, v in observed.items()},
+        "expected_shares": dict(expected_shares),
+        "chi2": float(chi2),
+        "dof": dof,
+        "p_value": p_value,
+        "alpha": alpha,
+        "srm_detected": p_value < alpha,
+    }
