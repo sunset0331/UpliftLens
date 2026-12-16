@@ -1,0 +1,14 @@
+{
+  "commit": "f8bde2803a7737194c98cf9635012c3a73546ca8",
+  "dataset": "lenta",
+  "versions": {
+    "numpy": "2.1.3",
+    "pandas": "2.3.3",
+    "scipy": "1.16.3",
+    "scikit-learn": "1.6.1",
+    "pyarrow": "23.0.1",
+    "matplotlib": "3.10.0",
+    "cpus": 4
+  },
+  "minutes": 21.3
+}
