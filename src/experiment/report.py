@@ -142,7 +142,9 @@ def charts(res: Dict, out_dir: Path) -> List[Path]:
     outcomes = list(next(iter(comps.values()))["effects"])
 
     # 1. Relative lift by estimator, every comparison and outcome.
-    fig, axes = plt.subplots(1, len(outcomes), figsize=(5.5 * len(outcomes), 0.6 + 0.45 * len(comps) * 4), squeeze=False)
+    rows_per_panel = sum(len([k for k, _ in ESTIMATORS if k in c["effects"][outcomes[0]]]) for c in comps.values())
+    fig, axes = plt.subplots(1, len(outcomes), figsize=(max(7.5, 5.2 * len(outcomes)), 1.2 + 0.32 * rows_per_panel),
+                             squeeze=False, sharey=True)
     for ax, outcome in zip(axes[0], outcomes):
         labels, vals, los, his = [], [], [], []
         for a, comp in comps.items():
@@ -159,26 +161,27 @@ def charts(res: Dict, out_dir: Path) -> List[Path]:
         ax.axvline(0, color="#333", lw=0.6)
         ax.set_yticks(y, labels, fontsize=8)
         ax.set_xlabel("relative lift (%)")
-        ax.set_title(outcome)
-    fig.suptitle(f"{res['title']}: treatment effect by estimator (95 % CI)", fontsize=10)
+        ax.set_title(f"{res['dataset']}: {outcome}", fontsize=10)
     fig.tight_layout()
     paths.append(out_dir / "effects_forest.png")
     fig.savefig(paths[-1], dpi=150)
     plt.close(fig)
 
-    # 2. Covariate balance: largest |SMD| per comparison.
-    fig, axes = plt.subplots(len(comps), 1, figsize=(8, 2.8 * len(comps)), squeeze=False)
+    # 2. Covariate balance: largest |SMD| per comparison (horizontal, so long names stay readable).
+    top = {a: sorted(c["balance"]["features"], key=lambda r: -abs(r["smd"]))[:15][::-1] for a, c in comps.items()}
+    height = sum(0.28 * len(rows) + 1.0 for rows in top.values())
+    fig, axes = plt.subplots(len(comps), 1, figsize=(8, height), squeeze=False)
     for ax, (a, comp) in zip(axes[:, 0], comps.items()):
-        rows = sorted(comp["balance"]["features"], key=lambda r: -abs(r["smd"]))[:20]
-        ax.bar([r["feature"] for r in rows], [r["smd"] for r in rows],
-               color=["#c53030" if abs(r["z"]) > 4 else "#2b6cb0" for r in rows])
+        rows = top[a]
         band = 4 * np.sqrt(1 / comp["n_treated"] + 1 / comp["n_control"])
-        ax.axhspan(-band, band, color="#ddd", alpha=0.6, label="±4 SE under randomisation")
-        ax.axhline(0, color="#333", lw=0.6)
-        ax.tick_params(axis="x", labelrotation=60, labelsize=7)
-        ax.set_ylabel("SMD")
-        ax.set_title(f"{a} vs {comp['control']}: largest imbalances (red: beyond 4 SE)", fontsize=9)
-        ax.legend(fontsize=7, loc="upper right")
+        ax.axvspan(-band, band, color="#ddd", alpha=0.6, label="±4 SE under randomisation")
+        ax.barh([r["feature"] for r in rows], [r["smd"] for r in rows],
+                color=["#c53030" if abs(r["z"]) > 4 else "#2b6cb0" for r in rows])
+        ax.axvline(0, color="#333", lw=0.6)
+        ax.tick_params(axis="y", labelsize=8)
+        ax.set_xlabel("standardised mean difference, treated − control")
+        ax.set_title(f"{res['dataset']}, {a} vs {comp['control']}: largest imbalances (red: beyond 4 SE)", fontsize=9)
+        ax.legend(fontsize=7, loc="lower right")
     fig.tight_layout()
     paths.append(out_dir / "covariate_balance.png")
     fig.savefig(paths[-1], dpi=150)
