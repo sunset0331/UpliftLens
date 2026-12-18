@@ -1,14 +1,16 @@
 """
-Kaggle CPU kernel: the full experiment analysis on all 13,979,592 Criteo rows.
+Kaggle CPU kernel: the full experiment analysis on the large datasets.
 
 Code comes from the private dataset `<owner>/upliftlens-src` (made by
-kaggle/package_code.sh from a specific commit, recorded in COMMIT); data from
-`arashnic/uplift-modeling`. Writes to /kaggle/working/experiment:
+kaggle/package_code.sh from a specific commit, recorded in COMMIT). Data:
 
-  results.json   every check and estimate
-  report.md      the same as tables
-  charts/        effects, balance, assignment vs exposure, power
-  run.json       commit, library versions, wall time
+  criteo   attached Kaggle dataset `arashnic/uplift-modeling` (13,979,592 rows)
+  lenta    downloaded by scripts/download_data.py, which checks the MD5 that
+           scikit-uplift publishes (needs internet on the kernel)
+
+Writes /kaggle/working/experiment/<dataset>/ with results.json, report.md,
+charts/ and run.json (commit, library versions, wall time). Hillstrom is small
+enough to run locally.
 """
 
 import glob
@@ -22,6 +24,7 @@ import time
 
 CODE = "/tmp/upliftlens"
 OUT = "/kaggle/working/experiment"
+DATASETS = ("criteo", "lenta")
 
 
 def fetch_code() -> str:
@@ -57,18 +60,30 @@ def versions() -> dict:
     return out
 
 
+def data_path(name: str) -> str:
+    if name == "criteo":
+        return glob.glob("/kaggle/input/**/criteo-uplift-v2.1.csv", recursive=True)[0]
+    subprocess.run([sys.executable, "scripts/download_data.py", name], cwd=CODE, check=True)
+    return {"lenta": f"{CODE}/data/raw/lenta.csv.gz", "hillstrom": f"{CODE}/data/raw/hillstrom.csv.gz"}[name]
+
+
 def main() -> None:
-    start = time.time()
     commit = fetch_code()
-    data = glob.glob("/kaggle/input/**/criteo-uplift-v2.1.csv", recursive=True)[0]
-    print(f"commit={commit} data={data}", flush=True)
-    subprocess.run(
-        [sys.executable, "scripts/run_experiment_analysis.py", "--data", data, "--out", OUT, "--folds", "3"],
-        cwd=CODE, check=True,
-    )
-    with open(f"{OUT}/run.json", "w") as f:
-        json.dump({"commit": commit, "versions": versions(), "minutes": round((time.time() - start) / 60, 1)}, f, indent=2)
-    print(f"done in {(time.time() - start) / 60:.1f} min", flush=True)
+    print(f"commit={commit}", flush=True)
+    for name in DATASETS:
+        start = time.time()
+        out = f"{OUT}/{name}"
+        data = data_path(name)
+        print(f"== {name}: {data}", flush=True)
+        subprocess.run(
+            [sys.executable, "scripts/run_experiment_analysis.py", "--dataset", name, "--data", data,
+             "--out", out, "--folds", "3"],
+            cwd=CODE, check=True,
+        )
+        with open(f"{out}/run.json", "w") as f:
+            json.dump({"commit": commit, "dataset": name, "versions": versions(),
+                       "minutes": round((time.time() - start) / 60, 1)}, f, indent=2)
+        print(f"{name} done in {(time.time() - start) / 60:.1f} min", flush=True)
 
 
 if __name__ == "__main__":

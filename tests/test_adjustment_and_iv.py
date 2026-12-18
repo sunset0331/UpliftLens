@@ -110,3 +110,16 @@ def test_counts_from_arrays():
     c = counts_from_arrays([1, 1, 0, 0, 1], [1, 0, 0, 0, 1], [1, 0, 1, 0, 0])
     assert c[1][1][1] == 1 and c[1][1][0] == 1 and c[1][0][0] == 1
     assert c[0][0][1] == 1 and c[0][0][0] == 1
+
+
+def test_ancova_handles_collinear_covariates():
+    rng = np.random.default_rng(12)
+    n, tau = 20_000, 0.3
+    x = rng.normal(size=n)
+    t = (rng.random(n) < 0.75).astype(float)
+    y = tau * t + x + rng.normal(size=n)
+    base = ancova(y, t, x[:, None])
+    collinear = ancova(y, t, np.column_stack([x, x, 2 * x]))  # rank-deficient design
+    assert collinear["effect"] == pytest.approx(base["effect"], rel=1e-8)
+    assert collinear["se"] == pytest.approx(base["se"], rel=1e-3)
+    assert collinear["design_rank"] == 3  # intercept, treatment, one covariate direction

@@ -47,3 +47,12 @@ def achieved_power(p_baseline: float, abs_effect: float, n_total: int, treated_s
     z = stats.norm.ppf(1 - alpha / 2)
     shift = abs(abs_effect) / se
     return float(stats.norm.sf(z - shift) + stats.norm.cdf(-z - shift))
+
+
+def mde_continuous(sd: float, mean_baseline: float, n_total: int, treated_share: float,
+                   alpha: float = 0.05, power: float = 0.8) -> Dict:
+    """Minimum detectable difference in means for a continuous outcome with standard deviation sd."""
+    se = sd * math.sqrt(1 / (n_total * treated_share) + 1 / (n_total * (1 - treated_share)))
+    abs_mde = _z_sum(alpha, power) * se
+    return {"abs_mde": abs_mde, "rel_mde": abs_mde / mean_baseline if mean_baseline else None, "se": se,
+            "n_total": n_total, "treated_share": treated_share, "alpha": alpha, "power": power}

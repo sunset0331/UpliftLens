@@ -151,3 +151,47 @@ MDE = (z₀.₉₇₅ + z₀.₈) × SE
 3. Adjust for pre-treatment covariates to gain precision, and to correct bias when groups differ.
 4. Separate the effect of *assignment* (what the campaign achieved) from the effect of *exposure* (what seeing the ad does).
 5. With huge samples, sampling error vanishes and **model choice** becomes the main uncertainty. Report the range across methods.
+
+---
+
+## Three more lessons from Hillstrom and Lenta
+
+### A clean experiment looks different (Hillstrom)
+
+Hillstrom's 64,000 customers were randomly split three ways. Every check passes:
+no feature beyond 4 SE, a propensity model at AUC 0.50, and all four estimators
+within 0.1 pp of each other. **Adjustment does nothing here, and that is the
+expected result:** with balanced groups there is no bias to remove. Seeing this
+next to Criteo is what makes the Criteo finding convincing.
+
+One caution it teaches: among *visitors only*, even this clean experiment looks
+imbalanced (SMD up to 0.21). The e-mail changes *who* visits, so comparing
+visitors across groups compares different people. Conditioning on an outcome
+the treatment affects is called **collider bias**.
+
+### Several tests at once: the Holm correction (Hillstrom)
+
+Two e-mails × three outcomes = six tests. Each test at α = 0.05 has a 5 % false
+alarm rate, so six tests together have up to about a 26 % chance of at least one.
+**Holm** sorts the p-values and multiplies the smallest by 6, the next by 5, and
+so on (keeping them increasing), which controls the chance of *any* false
+positive. It is always at least as powerful as Bonferroni (multiply all by 6).
+
+**Spend** needs its own treatment: 99 % of customers spend nothing and a few spend
+hundreds. The average is still a fair target with 21,000 customers per group, with
+a standard error that allows the groups different variances (Welch).
+
+### A bad control (Lenta)
+
+Not every "before the campaign" variable is safe to adjust for. Lenta's
+`response_sms` is how often a customer responded to *previous* SMS campaigns. If
+the control group was also kept out of earlier campaigns, assignment itself
+changed this variable, and adjusting for it would subtract part of the effect
+being measured. The rule used here: **variables that earlier assignment could
+have changed stay in the balance check and out of the adjustment**, with a
+sensitivity estimate that shows how much they matter (+0.64 pp with them,
++0.60 pp without, for the regression-adjusted estimate).
+
+> **Interview line.** "I left two historical features out of the adjustment
+> because they could themselves be outcomes of earlier treatment, and I reported
+> how the estimate changes if you include them."
