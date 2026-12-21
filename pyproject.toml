@@ -5,15 +5,12 @@ build-backend = "setuptools.backends.legacy:build"
 [project]
 name = "upliftlens"
 version = "0.1.0"
-description = "Causal Uplift Modeling System for Marketing Campaign Optimization"
+description = "Experiment analysis and held-out uplift modelling on real randomised marketing experiments"
 authors = [{ name = "UpliftLens" }]
 requires-python = ">=3.9"
 readme = "README.md"
 license = { text = "MIT" }
 
-[project.scripts]
-upliftlens-bootstrap = "src.etl.bootstrap_data:main"
-
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["src*", "dashboards*"]
+include = ["src*"]
