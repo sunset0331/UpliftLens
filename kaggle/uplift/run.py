@@ -29,11 +29,15 @@ def fetch_code() -> str:
     if os.path.exists(CODE):
         shutil.rmtree(CODE)
     tars = glob.glob("/kaggle/input/**/upliftlens-src.tar.gz", recursive=True)
-    if not tars:
-        raise SystemExit("Code dataset not found: attach <owner>/upliftlens-src.")
-    os.makedirs(CODE)
-    with tarfile.open(tars[0]) as t:
-        t.extractall(CODE, filter="data")
+    if tars:
+        os.makedirs(CODE)
+        with tarfile.open(tars[0]) as t:
+            t.extractall(CODE, filter="data")
+    else:  # Kaggle unpacks archives on upload
+        hits = glob.glob("/kaggle/input/**/src/uplift/evaluate.py", recursive=True)
+        if not hits:
+            raise SystemExit("Code dataset not found: attach <owner>/upliftlens-src.")
+        shutil.copytree(os.path.dirname(os.path.dirname(os.path.dirname(hits[0]))), CODE)
     commits = glob.glob("/kaggle/input/**/COMMIT", recursive=True)
     commit = open(commits[0]).read().strip() if commits else "unknown"
     with open(f"{CODE}/COMMIT", "w") as f:  # read by run_uplift.py for run.json
