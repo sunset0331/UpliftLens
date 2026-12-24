@@ -1,0 +1,12 @@
+{
+  "commit": "1b5f1a24fb075af93c8e3e8a8b5ae3be1b4c841c",
+  "python": "3.12.14",
+  "numpy": "2.5.5",
+  "pandas": "3.1.2",
+  "scikit_learn": "1.10.0",
+  "seconds": {
+    "load": 0.0,
+    "total": 8.8
+  },
+  "command": "scripts/run_uplift.py --dataset simulated --bootstrap 1000"
+}

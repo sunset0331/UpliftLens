@@ -44,3 +44,6 @@ Thumbs.db
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Raw Kaggle kernel downloads (results are copied into outputs/uplift and outputs/experiment)
+outputs/kaggle_*/
