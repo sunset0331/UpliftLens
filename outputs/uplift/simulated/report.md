@@ -20,18 +20,20 @@ Simulated data, so the truth is known: ranking by the true uplift scores Qini 0.
 
 ## Observed uplift by tenth of the ranking (S-learner, the best uplift model by Qini)
 
-| Tenth | Users | Mean predicted uplift | Treated rate | Control rate | Observed uplift (pp) |
-|---|---|---|---|---|---|
-| 1 | 1,200 | +13.65 | 28.59% | 14.80% | +13.79 ± 4.58 |
-| 2 | 1,200 | +10.28 | 31.74% | 19.02% | +12.72 ± 4.86 |
-| 3 | 1,200 | +8.37 | 34.60% | 20.10% | +14.51 ± 5.00 |
-| 4 | 1,200 | +6.59 | 29.74% | 20.93% | +8.81 ± 4.89 |
-| 5 | 1,200 | +4.82 | 28.76% | 25.04% | +3.72 ± 5.01 |
-| 6 | 1,200 | +3.15 | 26.56% | 21.96% | +4.60 ± 4.84 |
-| 7 | 1,200 | +1.71 | 26.44% | 22.67% | +3.76 ± 4.86 |
-| 8 | 1,200 | +0.58 | 25.26% | 27.64% | -2.37 ± 4.99 |
-| 9 | 1,200 | -0.41 | 22.90% | 22.60% | +0.30 ± 4.74 |
-| 10 | 1,200 | -1.88 | 24.32% | 25.49% | -1.17 ± 4.89 |
+Treated share is a check on each tenth: in a randomised slice it stays near the test set's 51%. A tenth far from it compares users who differ before treatment, so its uplift is not an effect of the campaign. Marked ⚠: more than 5 points and more than 4 standard errors away.
+
+| Tenth | Users | Treated share | Mean predicted uplift | Treated rate | Control rate | Observed uplift (pp) |
+|---|---|---|---|---|---|---|
+| 1 | 1,200 | 51.6% | +13.65 | 28.59% | 14.80% | +13.79 ± 4.58 |
+| 2 | 1,200 | 52.2% | +10.28 | 31.74% | 19.02% | +12.72 ± 4.86 |
+| 3 | 1,200 | 48.2% | +8.37 | 34.60% | 20.10% | +14.51 ± 5.00 |
+| 4 | 1,200 | 51.8% | +6.59 | 29.74% | 20.93% | +8.81 ± 4.89 |
+| 5 | 1,200 | 50.4% | +4.82 | 28.76% | 25.04% | +3.72 ± 5.01 |
+| 6 | 1,200 | 53.3% | +3.15 | 26.56% | 21.96% | +4.60 ± 4.84 |
+| 7 | 1,200 | 50.7% | +1.71 | 26.44% | 22.67% | +3.76 ± 4.86 |
+| 8 | 1,200 | 47.8% | +0.58 | 25.26% | 27.64% | -2.37 ± 4.99 |
+| 9 | 1,200 | 50.6% | -0.41 | 22.90% | 22.60% | +0.30 ± 4.74 |
+| 10 | 1,200 | 49.0% | -1.88 | 24.32% | 25.49% | -1.17 ± 4.89 |
 
 ## For whom: top vs bottom tenth of the S-learner ranking
 

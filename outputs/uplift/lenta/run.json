@@ -1,0 +1,12 @@
+{
+  "commit": "df7ea3ad5e7445b2319f438739a8af91bba2f8aa",
+  "python": "3.13.18",
+  "numpy": "2.1.3",
+  "pandas": "2.3.3",
+  "scikit_learn": "1.6.1",
+  "seconds": {
+    "load": 14.8,
+    "total": 1028.1
+  },
+  "command": "scripts/run_uplift.py --dataset lenta --data /tmp/upliftlens/data/raw/lenta.csv.gz --ipw --bootstrap 500 --out /kaggle/working/uplift/lenta"
+}

@@ -18,18 +18,20 @@ AUUC and Qini: 0 is random targeting, 1 a perfect ranking. Uplift@k: treated min
 
 ## Observed uplift by tenth of the ranking (T-learner, the best uplift model by Qini)
 
-| Tenth | Users | Mean predicted uplift | Treated rate | Control rate | Observed uplift (pp) |
-|---|---|---|---|---|---|
-| 1 | 1,279 | +15.61 | 24.51% | 14.33% | +10.18 ± 4.32 |
-| 2 | 1,279 | +11.59 | 19.85% | 12.54% | +7.31 ± 4.01 |
-| 3 | 1,279 | +9.90 | 18.39% | 10.44% | +7.95 ± 3.82 |
-| 4 | 1,279 | +8.77 | 18.45% | 11.76% | +6.70 ± 3.93 |
-| 5 | 1,278 | +7.81 | 16.95% | 7.79% | +9.16 ± 3.57 |
-| 6 | 1,278 | +6.93 | 15.55% | 8.68% | +6.87 ± 3.55 |
-| 7 | 1,278 | +6.03 | 12.31% | 9.39% | +2.91 ± 3.40 |
-| 8 | 1,278 | +5.06 | 17.57% | 7.21% | +10.36 ± 3.58 |
-| 9 | 1,278 | +3.85 | 19.27% | 10.50% | +8.77 ± 3.86 |
-| 10 | 1,278 | +0.70 | 20.26% | 13.31% | +6.95 ± 4.09 |
+Treated share is a check on each tenth: in a randomised slice it stays near the test set's 50%. A tenth far from it compares users who differ before treatment, so its uplift is not an effect of the campaign. Marked ⚠: more than 5 points and more than 4 standard errors away.
+
+| Tenth | Users | Treated share | Mean predicted uplift | Treated rate | Control rate | Observed uplift (pp) |
+|---|---|---|---|---|---|---|
+| 1 | 1,279 | 48.2% | +15.61 | 24.51% | 14.33% | +10.18 ± 4.32 |
+| 2 | 1,279 | 52.0% | +11.59 | 19.85% | 12.54% | +7.31 ± 4.01 |
+| 3 | 1,279 | 50.6% | +9.90 | 18.39% | 10.44% | +7.95 ± 3.82 |
+| 4 | 1,279 | 47.5% | +8.77 | 18.45% | 11.76% | +6.70 ± 3.93 |
+| 5 | 1,278 | 50.8% | +7.81 | 16.95% | 7.79% | +9.16 ± 3.57 |
+| 6 | 1,278 | 51.3% | +6.93 | 15.55% | 8.68% | +6.87 ± 3.55 |
+| 7 | 1,278 | 50.9% | +6.03 | 12.31% | 9.39% | +2.91 ± 3.40 |
+| 8 | 1,278 | 49.0% | +5.06 | 17.57% | 7.21% | +10.36 ± 3.58 |
+| 9 | 1,278 | 51.6% | +3.85 | 19.27% | 10.50% | +8.77 ± 3.86 |
+| 10 | 1,278 | 48.3% | +0.70 | 20.26% | 13.31% | +6.95 ± 4.09 |
 
 ## For whom: top vs bottom tenth of the T-learner ranking
 
