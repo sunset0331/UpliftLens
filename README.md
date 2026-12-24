@@ -6,9 +6,9 @@ UpliftLens analyses real randomised marketing experiments in three parts:
 |---|---|---|
 | **A. Experiment analysis** | Did the campaign change behaviour, by how much, and can the experiment be trusted? | **Done** on three real experiments (below) |
 | **B. Uplift modelling** | *Which* users does the campaign actually persuade? | **Done** on the same three experiments, judged on held-out users (below) |
-| **C. Targeting policy** | What is it worth to target only those users? | After Part B |
+| **C. Targeting policy** | What is it worth to target only those users? | **Done**: when targeting pays, against contact costs (below) |
 
-Every number in this README comes from a committed results file in [`outputs/experiment/`](outputs/experiment/) or [`outputs/uplift/`](outputs/uplift/), produced by code at a recorded commit.
+Every number in this README comes from a committed results file in [`outputs/experiment/`](outputs/experiment/), [`outputs/uplift/`](outputs/uplift/) or [`outputs/policy/`](outputs/policy/), produced by code at a recorded commit.
 
 ---
 
@@ -179,7 +179,50 @@ Full reports, with every model, decile tables and charts: [simulated](outputs/up
 
 What is not claimed:
 - **No per-user labels.** Labels such as "persuadable" or "sleeping dog" describe two outcomes per user that are never both observed, so there are none here. Observed uplift by tenth of the ranking is reported instead.
-- **No value.** Uplift is not value. Turning a ranking into a targeting policy with costs is Part C.
+- **No value.** Uplift is not value. Turning a ranking into a targeting policy with costs is Part C, below.
+
+---
+
+## Part C: is targeting worth it, and when?
+
+A contact only pays if the extra visits it causes are worth more than it costs. Costs are not in the data, so they enter as one ratio, **c = cost of one contact ÷ value of one extra visit**, and every result is shown across its whole range. Contacting n customers whose uplift is u earns n × (u − c).
+
+Three policies, judged on the same held-out users as Part B:
+- **Contact everyone.**
+- **Contact nobody**, which is worth 0.
+- **Target by model.** Contact a tenth of a model's ranking only if the model's *predicted* uplift is above c. The rule uses predictions only, never test outcomes, so the decision is made as it would be before a campaign.
+
+The yardstick is **the better of contacting everyone and contacting nobody**. It is chosen with hindsight, which favours the yardstick, not the models. Tenths where treated and control are not balanced (Part B's flag) count for no policy.
+
+| Experiment | Break-even for contacting everyone (average effect) | Gain from targeting at that cost, per 1,000 customers | Targeting beats both blankets (95 %) |
+|---|---|---|---|
+| Simulated (truth known) | 0.058 | +17 to +26 (all four learners) | all four learners, e.g. S-learner for c from 0.028 to 0.099 |
+| Hillstrom, men's e-mail | 0.077 | −5.5 to +2.2, none significant | **never** |
+| Hillstrom, women's e-mail | 0.045 | X-learner **+14.0** ± 8.3, S +10.7 ± 7.4, DR +9.8 ± 8.4; T not significant | S, X and DR for c from about 0.033 to 0.060 |
+| Lenta (SMS) | 0.0076 | +0.3 to +1.1, none significant | **never** |
+| Criteo (display ads) | 0.0103 | **+5.0 to +6.8** (all four, ± 0.4 to 0.7) | all four for c from about 0.001 to **0.059** |
+
+Full reports and charts: [simulated](outputs/policy/simulated/report.md), [Hillstrom men's](outputs/policy/hillstrom_mens/report.md), [Hillstrom women's](outputs/policy/hillstrom_womens/report.md), [Lenta](outputs/policy/lenta/report.md), [Criteo](outputs/policy/criteo/report.md).
+
+**What it shows**
+
+1. **Targeting pays only where the ranking is good.**
+   - It pays for Criteo and the women's e-mail, where Part B's models beat random.
+   - It never pays for the men's e-mail or Lenta, where they did not.
+2. **It matters most near the break-even cost.**
+   - Far below it, contact everyone; far above it, contact nobody.
+   - The exception is a small group with a much larger effect. Criteo's top tenth gains about 6 points against 1 on average, so targeting it pays until a contact costs almost six times the average effect.
+3. **A campaign gets a decision rule, not just a score.** For the women's e-mail:
+   - contact everyone while a send costs less than about 3 % of a visit's value;
+   - target the top tenths between about 3.3 % and 6 %;
+   - send nothing above that.
+
+![Women's e-mail: net value of each policy against the cost of a contact](outputs/policy/hillstrom_womens/policy_value.png)
+
+Limits:
+- Decisions come in steps of a tenth of the customers.
+- The rule trusts each model's predicted uplift, so a model whose predictions are shrunk towards zero (the S-learner) contacts fewer customers than it should.
+- On Criteo, the DR-learner is judged on the 5 of 10 tenths that are balanced, and the X-learner on 8.
 
 ---
 
@@ -187,7 +230,7 @@ What is not claimed:
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -r requirements.txt
-.venv/bin/python -m pytest                                    # 58 tests, ~20 s
+.venv/bin/python -m pytest                                    # 62 tests, ~20 s
 
 # Part A, Hillstrom: end to end in a minute or two
 .venv/bin/python scripts/download_data.py hillstrom
@@ -197,6 +240,9 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python scripts/run_uplift.py --dataset simulated
 .venv/bin/python scripts/run_uplift.py --dataset hillstrom --data data/raw/hillstrom.csv.gz --arm "Mens E-Mail" --ipw
 .venv/bin/python scripts/run_uplift.py --dataset hillstrom --data data/raw/hillstrom.csv.gz --arm "Womens E-Mail" --ipw
+
+# Part C: targeting policy from Part B's results, a second each
+for n in simulated hillstrom_mens hillstrom_womens lenta criteo; do .venv/bin/python scripts/run_policy.py --name $n; done
 
 # Lenta and Criteo (3.2 GB CSV): run on 4 CPUs (Kaggle kernels below)
 .venv/bin/python scripts/download_data.py lenta
@@ -211,7 +257,7 @@ A new experiment needs a `DatasetSpec` in [`datasets.py`](src/experiment/dataset
 
 ```
 src/experiment/    Part A: design checks, effects, adjustment, non-compliance, power, report
-src/uplift/        Part B: data split, learners, metrics, evaluation, simulated check, report
+src/uplift/        Part B and C: data split, learners, metrics, evaluation, simulated check, report, targeting policy
 scripts/           command-line runners
 kaggle/            Kaggle kernels and code packaging
 tests/             pytest suite
