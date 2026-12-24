@@ -5,10 +5,10 @@ UpliftLens analyses real randomised marketing experiments in three parts:
 | Part | Question | Status |
 |---|---|---|
 | **A. Experiment analysis** | Did the campaign change behaviour, by how much, and can the experiment be trusted? | **Done** on three real experiments (below) |
-| **B. Uplift modelling** | *Which* users does the campaign actually persuade? | Being rebuilt with held-out evaluation |
+| **B. Uplift modelling** | *Which* users does the campaign actually persuade? | **Done** on the same three experiments, judged on held-out users (below) |
 | **C. Targeting policy** | What is it worth to target only those users? | After Part B |
 
-Every number in this README comes from a committed results file in [`outputs/experiment/`](outputs/experiment/), produced by code at a recorded commit.
+Every number in this README comes from a committed results file in [`outputs/experiment/`](outputs/experiment/) or [`outputs/uplift/`](outputs/uplift/), produced by code at a recorded commit.
 
 ---
 
@@ -134,56 +134,89 @@ Every estimator is tested on simulated data with a known true effect (interval c
 
 ---
 
-## Part B: uplift modelling (being rebuilt)
+## Part B: which users does the campaign persuade?
 
-Average effects hide who responds. Uplift modelling estimates each user's effect:
+Average effects hide who responds. An uplift model scores each user by how much the campaign changes their behaviour, `P(visit | treated, x) − P(visit | control, x)`, so the campaign can target the users at the top.
 
-```
-uplift(x) = P(visit | treated, x) − P(visit | control, x)
-```
+**How the models are judged:**
+- **Held out.** Every model is trained on 70 % of an experiment's users and scored on the other 30 %, which it never saw. (The earlier version of this project scored models on their own training data; those results were removed.)
+- **Qini.** Measures how well a ranking puts persuadable users first: 0 is random targeting and 1 is perfect.
+- **Uplift in the top 10 %.** The treated minus control visit rate among the users each model ranks highest.
+- **Intervals.** Brackets are 95 % bootstrap intervals.
+- **The bar to beat** is the **response model**: target the users most likely to visit when treated. That is what campaigns usually do, and it includes people who would have visited anyway.
 
-| Segment | Effect of treatment | Action |
-|---|---|---|
-| **Persuadables** | act only if treated | target |
-| **Sure Things** | act regardless | wasted budget |
-| **Lost Causes** | never act | skip |
-| **Sleeping Dogs** | act *less* if treated | avoid |
+The learners are the S-, T-, X- and DR-learners, all on the same gradient-boosted trees. Definitions are in [`docs/methodology.md`](docs/methodology.md).
 
-The T-learner, X-learner ([Künzel et al., 2019](https://arxiv.org/abs/1706.03461)) and uplift tree in [`src/models/`](src/models/) and the Qini / AUUC metrics in [`src/evaluation/`](src/evaluation/) are being rebuilt: the earlier results were computed on the same data the models were trained on, so they have been removed rather than reported. The rebuild evaluates on a held-out split with confidence intervals.
+| Experiment | Training users | Effect of treating everyone | Best uplift model: Qini, top-10 % uplift | Response model: Qini, top-10 % uplift | Uplift model better? |
+|---|---|---|---|---|---|
+| Simulated (truth known) | 28,000 | +5.81 pp | S-learner **0.075** [0.056, 0.097], +13.8 pp | 0.031 [0.012, 0.049], +6.5 pp | **Yes**: difference [+0.018, +0.071] |
+| Hillstrom, men's e-mail | 29,829 | +7.65 pp | T-learner 0.009 [−0.022, 0.036], +10.2 pp | **0.035** [0.009, 0.060], +13.2 pp | **No**: the response model is better; 3 of 4 learners significantly worse |
+| Hillstrom, women's e-mail | 29,885 | +4.51 pp | X-learner **0.054** [0.024, 0.082], +6.9 pp | 0.032 [0.002, 0.058], +9.5 pp | Not significantly: [−0.007, +0.053] |
+| Lenta (SMS) | 480,920 | +0.76 pp | T-learner 0.009 [−0.003, 0.021], +2.3 pp | 0.005 [−0.005, 0.015], +0.6 pp | Not significantly: [−0.008, +0.017] |
+| Criteo (display ads) | 9,785,714 | +1.03 pp | X-learner **0.091** [0.086, 0.096], +6.4 pp | 0.084 [0.078, 0.089], +5.1 pp | **Yes**: [+0.003, +0.011]; weighted for imbalance, only the S-learner stays clearly ahead |
+
+Full reports, with every model, decile tables and charts: [simulated](outputs/uplift/simulated/report.md), [Hillstrom men's](outputs/uplift/hillstrom_mens/report.md), [Hillstrom women's](outputs/uplift/hillstrom_womens/report.md), [Lenta](outputs/uplift/lenta/report.md), [Criteo](outputs/uplift/criteo/report.md).
+
+**What it shows**
+
+1. **Uplift modelling needs data.**
+   - With about 30,000 users and effects of a few points, the learners' extra flexibility mostly fits noise.
+   - With ten million users (Criteo), they find the persuadable users better than targeting likely responders does.
+   - The truth check rules out a code failure: on the simulated experiment, every learner's ranking correlates 0.64 to 0.81 with the true uplift, against 0.35 for the response model.
+2. **Sometimes targeting likely responders is the right call.**
+   - On Hillstrom's men's e-mail, the customers most likely to visit also gained most from the e-mail: +13.2 pp in the response model's top tenth, against +7.65 pp on average.
+   - A simple response model beat every uplift learner there.
+3. **For whom (Hillstrom women's e-mail, the one Hillstrom model that beats random):**
+   - The X-learner's top four tenths gain +6.9 to +10.2 pp; tenths six and seven are about zero (−1.0 and −0.6 pp).
+   - Its top tenth are customers who already buy women's clothing (100 % against 9 % in the bottom tenth).
+   - They are more often new customers (64 % against 10 %), spent more last year (482 against 269) and live in urban areas more often (41 % against 13 %).
+4. **A ranking can expose where an experiment is not random.**
+   - In Criteo, the X-learner's bottom tenth is 96.9 % treated instead of 85 %, and its few control users visit at 22.7 %.
+   - The −18.7 pp there reflects the file's non-uniform sub-sampling (Part A), not ads reducing visits.
+   - Every decile table now reports the treated share and flags such slices, and the weighted sensitivity check shows how much Criteo's result depends on the imbalance.
+
+![Criteo Qini curves](outputs/uplift/criteo/charts/qini_curves.png)
+
+What is not claimed:
+- **No per-user labels.** Labels such as "persuadable" or "sleeping dog" describe two outcomes per user that are never both observed, so there are none here. Observed uplift by tenth of the ranking is reported instead.
+- **No value.** Uplift is not value. Turning a ranking into a targeting policy with costs is Part C.
 
 ---
 
 ## Reproduce
 
 ```bash
-python -m venv .venv && .venv/bin/pip install numpy pandas scipy scikit-learn pyarrow matplotlib pytest
-.venv/bin/python -m pytest                                    # 41 tests, ~15 s
+python -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python -m pytest                                    # 58 tests, ~20 s
 
-# Hillstrom, end to end in a minute or two
+# Part A, Hillstrom: end to end in a minute or two
 .venv/bin/python scripts/download_data.py hillstrom
 .venv/bin/python scripts/run_experiment_analysis.py --dataset hillstrom --data data/raw/hillstrom.csv.gz
 
-# Lenta (~20 min on 4 CPUs) and Criteo (3.2 GB CSV, ~1 h on 4 CPUs)
+# Part B: the simulated check and both Hillstrom e-mails, ~10 s each
+.venv/bin/python scripts/run_uplift.py --dataset simulated
+.venv/bin/python scripts/run_uplift.py --dataset hillstrom --data data/raw/hillstrom.csv.gz --arm "Mens E-Mail" --ipw
+.venv/bin/python scripts/run_uplift.py --dataset hillstrom --data data/raw/hillstrom.csv.gz --arm "Womens E-Mail" --ipw
+
+# Lenta and Criteo (3.2 GB CSV): run on 4 CPUs (Kaggle kernels below)
 .venv/bin/python scripts/download_data.py lenta
 .venv/bin/python scripts/run_experiment_analysis.py --dataset lenta --data data/raw/lenta.csv.gz
-.venv/bin/python scripts/run_experiment_analysis.py --dataset criteo --data criteo-uplift-v2.1.csv
+.venv/bin/python scripts/run_uplift.py --dataset lenta --data data/raw/lenta.csv.gz --ipw              # ~17 min
+.venv/bin/python scripts/run_uplift.py --dataset criteo --data criteo-uplift-v2.1.csv --ipw --bootstrap 300   # ~2 h
 ```
 
-A new experiment needs a `DatasetSpec` in [`datasets.py`](src/experiment/datasets.py) (group column, designed split, outcomes, features), not new analysis code. Criteo and Lenta ran in a Kaggle CPU kernel ([`kaggle/experiment/`](kaggle/experiment/)); [`kaggle/package_code.sh`](kaggle/package_code.sh) uploads the committed code with its commit hash, recorded in each dataset's `run.json`.
+A new experiment needs a `DatasetSpec` in [`datasets.py`](src/experiment/datasets.py) (group column, designed split, outcomes, features), not new analysis code. Criteo and Lenta ran in Kaggle CPU kernels ([`kaggle/experiment/`](kaggle/experiment/) for Part A, [`kaggle/uplift/`](kaggle/uplift/) for Part B); [`kaggle/package_code.sh`](kaggle/package_code.sh) uploads the committed code with its commit hash, recorded in each dataset's `run.json`.
 
 ## Repository layout
 
 ```
 src/experiment/    Part A: design checks, effects, adjustment, non-compliance, power, report
-src/models/        Part B: T-learner, X-learner, uplift tree, segmentation (being rebuilt)
-src/evaluation/    Part B/C: Qini, AUUC, campaign simulation (being rebuilt)
-src/etl/           data loading
+src/uplift/        Part B: data split, learners, metrics, evaluation, simulated check, report
 scripts/           command-line runners
 kaggle/            Kaggle kernels and code packaging
 tests/             pytest suite
 outputs/           committed results, reports and charts
-docs/              methodology and a walkthrough of the experiment analysis
-dashboards/        Streamlit dashboard (Part B)
+docs/              walkthrough of the experiment analysis (Part A) and the uplift methodology (Part B)
 ```
 
 ## References
@@ -198,6 +231,8 @@ dashboards/        Streamlit dashboard (Part B)
 - Fabijan, A., et al. (2019). Diagnosing sample ratio mismatch in online controlled experiments. *KDD*.
 - Künzel, S., et al. (2019). Metalearners for estimating heterogeneous treatment effects using machine learning. *PNAS*.
 - Radcliffe, N. (2007). Using control groups to target on predicted lift. *DMA Analytics*.
+- Kennedy, E. H. (2023). Towards optimal doubly robust estimation of heterogeneous causal effects (DR-learner). *Electronic Journal of Statistics*.
+- scikit-uplift ([github.com/maks-sh/scikit-uplift](https://github.com/maks-sh/scikit-uplift)): the uplift metric definitions used here, and the tests' reference values.
 
 ## License
 
