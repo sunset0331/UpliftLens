@@ -74,6 +74,8 @@ def test_evaluation_reports_every_model_with_intervals(result):
 def test_report_and_charts_render(result, tmp_path):
     text = report.markdown(result)
     assert "| X-learner |" in text and "For whom" in text and "Sensitivity" in text
+    flagged = [line for line in text.splitlines() if line.startswith("| ") and "⚠" in line]
+    assert "Treated share" in text and flagged == []  # a randomised simulation keeps every tenth balanced
     paths = report.charts(result, tmp_path)
     assert [p.name for p in paths] == ["qini_curves.png", "uplift_by_decile.png"]
     assert all(p.stat().st_size > 10_000 for p in paths)

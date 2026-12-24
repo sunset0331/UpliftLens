@@ -45,11 +45,18 @@ def markdown(res: Dict) -> str:
               + ", ".join(f"{NAMES.get(n, n)} {r:+.2f}" for n, r in res["truth"]["spearman"].items()) + "."]
     best = res.get("best_uplift_model")
     if best:
+        share = res["treated_share_test"]
         L += ["", f"## Observed uplift by tenth of the ranking ({NAMES[best]}, the best uplift model by Qini)", "",
-              "| Tenth | Users | Mean predicted uplift | Treated rate | Control rate | Observed uplift (pp) |",
-              "|---|---|---|---|---|---|"]
+              f"Treated share is a check on each tenth: in a randomised slice it stays near the test set's "
+              f"{share:.0%}. A tenth far from it compares users who differ before treatment, so its uplift is "
+              f"not an effect of the campaign. Marked ⚠: more than 5 points and more than 4 standard errors away.", "",
+              "| Tenth | Users | Treated share | Mean predicted uplift | Treated rate | Control rate | Observed uplift (pp) |",
+              "|---|---|---|---|---|---|---|"]
         for d in res["models"][best]["deciles"]:
-            L.append(f"| {d['decile']} | {d['n']:,} | {_pp(d['mean_score'])} | {d['treated_rate']:.2%} | "
+            ts = d["treated"] / d["n"]
+            se = (share * (1 - share) / d["n"]) ** 0.5
+            flag = " ⚠" if abs(ts - share) > max(0.05, 4 * se) else ""
+            L.append(f"| {d['decile']} | {d['n']:,} | {ts:.1%}{flag} | {_pp(d['mean_score'])} | {d['treated_rate']:.2%} | "
                      f"{d['control_rate']:.2%} | {_pp(d['uplift'])} ± {100 * 1.96 * d['se']:.2f} |")
         L += ["", f"## For whom: top vs bottom tenth of the {NAMES[best]} ranking", "",
               "| Feature | Top 10 % mean | Bottom 10 % mean | All users | Standardised difference |",
